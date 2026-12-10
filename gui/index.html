@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PARALLAX · Spatial Mapping Console</title>
+  <meta name="theme-color" content="#0A0810">
+  <meta name="application-name" content="PARALLAX Spatial Mapping Console">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="assets/favicon.ico">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="assets/parallax-motion.css">
+  <style>
+    :root { color-scheme: dark; font: 15px/1.4 system-ui, sans-serif; --bg:#0a0810; --panel:#130f1b; --panel-2:#1d1630; --line:#3d3153; --muted:#b3a8c3; --text:#f5f1fa; --accent:#c9a227; --accent-2:#8f6bb3; --danger:#e27b8a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 10% -10%, #2b1740 0, transparent 34rem), radial-gradient(circle at 100% 0, #3b2a0f 0, transparent 30rem), var(--bg); color: var(--text); }
+    header { display:flex; align-items:center; gap:1rem; min-height:4.4rem; padding:.75rem 1.25rem; border-bottom:1px solid #3d3153; background:#0e0b16e8; backdrop-filter:blur(18px); position:sticky; top:0; z-index:10; }
+    .brand { display:flex; align-items:center; gap:.7rem; min-width:14rem; color:inherit; text-decoration:none; }
+    .brand-logo { position:relative; display:grid; place-items:center; width:2.45rem; height:2.45rem; border:1px solid #c9a227; border-radius:.7rem; background:#2b1c35; box-shadow:0 0 22px #c9a22740; overflow:visible; }
+    .brand-logo::after { content:""; position:absolute; inset:18%; border-radius:50%; background:#7b1526; opacity:0; pointer-events:none; filter:blur(5px); }
+    .brand-logo:hover::after, .brand-logo:focus-visible::after, .brand-logo:focus-within::after, .brand:focus-visible .brand-logo::after { animation:parallax-brand-pulse 2.8s ease-in-out 1; }
+    .brand-mark { width:2.15rem; height:2.15rem; display:block; position:relative; z-index:1; }
+    .brand-title { display:block; letter-spacing:.02em; font-weight:700; }
+    .brand-subtitle { display:block; color:var(--muted); font-size:.75rem; }
+    .header-spacer { flex:1; }
+    input, select, button { border:1px solid var(--line); border-radius:.55rem; background:#100c17; color:inherit; padding:.5rem .65rem; font:inherit; }
+    input:focus, select:focus, button:focus-visible { outline:2px solid #c9a22788; outline-offset:2px; }
+    button { cursor:pointer; transition:background .15s ease, border-color .15s ease, transform .15s ease; }
+    button:hover:not(:disabled) { border-color:#6b5688; background:#211731; }
+    button:active:not(:disabled) { transform:translateY(1px); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .header-actions { display:flex; align-items:center; gap:.6rem; }
+    #connect { color:#17100e; border-color:#e1c65a; background:var(--accent); font-weight:700; }
+    #status { color:#eadfb9; background:#211a2e; border:1px solid #665183; border-radius:999px; padding:.35rem .75rem; white-space:nowrap; font-size:.85rem; }
+    main { display:grid; grid-template-columns:minmax(0,1fr) 22rem; gap:1rem; width:min(1600px,100%); margin:0 auto; padding:1rem; }
+    .workspace { min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:.7rem; }
+    .control-column { min-width:0; height:auto; min-height:320px; align-self:stretch; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:.75rem; }
+    .workspace-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; padding:.15rem .25rem; }
+    .eyebrow { color:var(--accent); font-size:.7rem; font-weight:700; letter-spacing:.16em; }
+    h1 { margin:.15rem 0 0; font-size:1.35rem; letter-spacing:-.02em; }
+    .view-subtitle { margin:.15rem 0 0; color:var(--muted); font-size:.85rem; }
+    .telemetry { display:flex; gap:.45rem; flex-wrap:wrap; justify-content:flex-end; }
+    .telemetry-chip { display:flex; gap:.3rem; align-items:baseline; padding:.3rem .55rem; border:1px solid #3e3153; border-radius:.5rem; background:#14101d; color:var(--muted); font-size:.75rem; }
+    .telemetry-chip strong { color:var(--text); font-variant-numeric:tabular-nums; }
+    #viewport { width:100%; height:min(76vh,900px); min-height:320px; background:radial-gradient(circle at 50% 45%,#1a1424,#050407 70%); border:1px solid #4f3b67; border-radius:.8rem; overflow:hidden; position:relative; box-shadow:0 18px 55px #0008; }
+    #viewport.is-loading { cursor:progress; }
+    .viewport-loading { position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; gap:.65rem; background:#090710b8; backdrop-filter:blur(3px); color:#f6f1fa; font-size:.85rem; pointer-events:none; }
+    .viewport-loading[hidden] { display:none; }
+    .loading-spinner { display:inline-block; width:1.05rem; height:1.05rem; flex:0 0 auto; border:.17rem solid #665183; border-top-color:var(--accent); border-right-color:#e4c66b; border-radius:50%; animation:parallax-spin .75s linear infinite; }
+    .loading-spinner.small { width:.85rem; height:.85rem; border-width:.13rem; }
+    canvas { width:100%; height:100%; min-height:0; display:block; image-rendering:pixelated; }
+    #scanCard canvas { width:100%; height:auto; min-height:0; aspect-ratio:3 / 2; display:block; image-rendering:auto; background:#080c13; border-radius:.55rem; margin-top:.35rem; }
+    #scanView, #cloudView { width:100%; height:100%; display:none; image-rendering:auto; }
+    #viewport[data-view="slam"] #map { display:block; }
+    #viewport[data-view="slam"] #scanView, #viewport[data-view="slam"] #cloudView { display:none; }
+    #viewport[data-view="live"] #map, #viewport[data-view="live"] #cloudView { display:none; }
+    #viewport[data-view="live"] #scanView { display:block; }
+    #viewport[data-view="cloud"] #map, #viewport[data-view="cloud"] #scanView { display:none; }
+    #viewport[data-view="cloud"] #cloudView { display:block; }
+    #viewport canvas { cursor:grab; }
+    #viewport canvas:active { cursor:grabbing; }
+    .viewport-toolbar { position:absolute; top:.75rem; left:.75rem; right:.75rem; display:flex; align-items:center; gap:.45rem; z-index:2; pointer-events:none; }
+    .view-buttons, .zoom-buttons { display:flex; gap:.35rem; padding:.3rem; border:1px solid #4b3a61; border-radius:.65rem; background:#100c17d9; backdrop-filter:blur(12px); pointer-events:auto; }
+    .view-buttons button, .zoom-buttons button { border-color:transparent; padding:.42rem .6rem; }
+    .view-buttons button.active { color:#17100e; background:var(--accent); border-color:var(--accent); font-weight:700; }
+    .zoom-buttons { margin-left:auto; }
+    aside { min-width:0; min-height:0; height:auto; display:flex; flex-direction:column; overflow:hidden; border:1px solid #3e3153; border-radius:.8rem; background:#130f1bd9; box-shadow:0 18px 55px #0005; }
+    .sidebar-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.25rem; padding:.45rem; border-bottom:1px solid #3e3153; background:#0e0b16; }
+    .sidebar-tabs button { border-color:transparent; background:transparent; padding:.5rem .3rem; color:var(--muted); font-size:.76rem; }
+    .sidebar-tabs button.active { color:var(--text); border-color:#8e7430; background:#2b2134; }
+    .sidebar-tabs button { transition:background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+    .sidebar-tabs button:hover:not(:disabled) { transform:translateY(-1px); }
+    .live-preview-card { position:static; width:auto; margin:0; padding:.8rem; background:#130f1bf2; box-shadow:0 14px 30px #0009; }
+    #controlRail[data-panel="settingsPanel"] + .live-preview-card { display:none; }
+    .sidebar-panel { display:none; flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-x:none; padding:.8rem; }
+    .sidebar-panel.active { display:block; }
+    .sidebar-panel > *, .sidebar-panel .card { min-width:0; max-width:100%; }
+    .panel-title { display:flex; align-items:center; gap:.4rem; margin:0; font-size:1rem; }
+    .panel-help { display:none; }
+    .info-tip { position:relative; display:inline-grid; place-items:center; flex:0 0 auto; width:1.15rem; height:1.15rem; padding:0; border:1px solid #6b5688; border-radius:50%; color:var(--accent); background:#171024; font-size:.72rem; font-weight:800; line-height:1; cursor:help; }
+    .info-tip:hover:not(:disabled), .info-tip:focus-visible, .info-tip.open { border-color:var(--accent); color:#17100e; background:var(--accent); }
+    .info-popover { position:fixed; left:var(--info-left, 1rem); top:var(--info-top, 1rem); z-index:40; width:min(17rem, calc(100vw - 3rem)); max-height:calc(100vh - 1.5rem); overflow:auto; overflow-wrap:anywhere; padding:.6rem .7rem; border:1px solid #6b5688; border-radius:.55rem; background:#171024; color:var(--text); box-shadow:0 12px 30px #0009; font-size:.76rem; font-weight:400; line-height:1.35; text-align:left; visibility:hidden; opacity:0; transform:translateY(.25rem); pointer-events:none; transition:opacity .15s ease, transform .15s ease, visibility .15s ease; }
+    .info-tip:hover .info-popover, .info-tip:focus-visible .info-popover, .info-tip.open .info-popover { visibility:visible; opacity:1; transform:translateY(0); pointer-events:auto; }
+    .card-title { display:flex; align-items:center; gap:.4rem; margin-bottom:.45rem; font-weight:700; }
+    .card-title .info-tip { margin-left:auto; }
+    .card { padding:.8rem; margin-bottom:.7rem; border:1px solid #3e3153; background:linear-gradient(145deg,#201732,#140e1d); border-radius:.65rem; }
+    .card:last-child { margin-bottom:0; }
+    .metric { color:var(--muted); margin:.35rem 0; }
+    .storage-note, .storage-summary { margin:.55rem 0 0; color:#a99cba; font-size:.76rem; line-height:1.35; overflow-wrap:anywhere; }
+    .storage-summary code, .storage-note code { color:#e4c66b; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.74rem; }
+    .control-label { display:grid; gap:.3rem; margin:.65rem 0; color:#c5d2e2; font-size:.82rem; }
+    .control-heading { display:flex; align-items:center; gap:.35rem; }
+    .control-label input:not([type="checkbox"]):not([type="radio"]), .control-label select { width:100%; }
+    .control-label input[type="checkbox"], .control-label input[type="radio"] { width:auto; }
+    .button-row { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .button-primary { color:#17100e; border-color:#e1c65a; background:var(--accent); font-weight:700; }
+    .button-warn { color:#f5f1fa; border-color:#b79bd7; background:var(--accent-2); font-weight:700; }
+    .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+    .stat { padding:.55rem; border:1px solid #3e3153; border-radius:.5rem; background:#0e0b16; }
+    .stat span { display:block; color:var(--muted); font-size:.72rem; }
+    .stat strong { display:block; margin-top:.15rem; overflow-wrap:anywhere; font-size:.88rem; font-variant-numeric:tabular-nums; }
+    .sensor-health { display:grid; gap:.45rem; }
+    .sensor-health .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .sensor-health .stat strong { font-size:.78rem; }
+    .camera-preview { width:100%; aspect-ratio:16 / 9; object-fit:cover; border:1px solid #3e3153; border-radius:.5rem; background:#080c13; display:block; }
+    .camera-preview[hidden] { display:none; }
+    .camera-overlay-wrap { position:relative; width:100%; aspect-ratio:16 / 9; overflow:hidden; border:1px solid #3e3153; border-radius:.5rem; background:#080c13; }
+    .camera-overlay-wrap[hidden] { display:none; }
+    .camera-overlay-wrap .camera-preview { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; }
+    #cameraOverlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    .legend { display:flex; gap:.65rem; flex-wrap:wrap; color:var(--muted); font-size:.76rem; margin-top:.55rem; }
+    .swatch { display:inline-block; width:.65rem; height:.65rem; border-radius:2px; margin-right:.2rem; vertical-align:-1px; }
+    .file-browser { display:grid; gap:.35rem; margin-top:.55rem; }
+    .file-folder { border:1px solid #4b3a61; border-radius:.5rem; padding:.35rem .45rem; background:#0e0b16; }
+    .file-folder summary { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:.2rem .45rem; cursor:pointer; color:#dce7f5; font-weight:600; }
+    .file-folder summary small { color:var(--muted); font-weight:400; }
+    .file-folder summary .file-folder-title { min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+    .file-folder summary .file-location { grid-column:1 / -1; display:block; margin-top:.05rem; color:#8f82a6; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.68rem; overflow-wrap:anywhere; }
+    .file-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; align-items:center; gap:.35rem .45rem; padding:.45rem .15rem .35rem 1.2rem; min-width:0; border-top:1px solid #2b2134; }
+    .file-name { display:block; overflow-wrap:anywhere; word-break:break-word; color:#b9c8dc; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.77rem; line-height:1.25; }
+    .file-purpose { display:block; overflow-wrap:anywhere; word-break:break-word; color:#8f82a6; font-family:inherit; font-size:.7rem; line-height:1.25; }
+    .file-name-wrap { grid-column:1 / -1; min-width:0; display:grid; gap:.18rem; }
+    .file-row > .file-size, .file-row > button, .file-row > a { justify-self:end; }
+    .loading-message { display:flex; align-items:center; gap:.5rem; padding:.45rem .2rem; color:var(--muted); font-size:.78rem; }
+    .recording-status { margin-top:.55rem; padding:.55rem .65rem; border:1px solid #5b4b74; border-radius:.45rem; background:#171322; color:#d8c9ec; font-size:.76rem; line-height:1.35; overflow-wrap:anywhere; }
+    .recording-status.error { border-color:#8a4d58; background:#24121f; color:#f4c0b9; }
+    .recording-status.success { border-color:#68794e; background:#182016; color:#d8e7b3; }
+    .recording-status[hidden] { display:none; }
+    .file-size { color:#7789a3; font-size:.72rem; white-space:nowrap; }
+    .recording-tabs { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.55rem; }
+    .recording-tabs button.active { color:#17100e; background:var(--accent); border-color:var(--accent); }
+    .recording-capabilities { display:flex; flex-wrap:wrap; gap:.25rem; margin:.45rem 0 .2rem 1.2rem; }
+    .recording-badge { display:inline-flex; align-items:center; padding:.18rem .38rem; border:1px solid #4b3a61; border-radius:999px; color:#c9bbdf; background:#171322; font-size:.66rem; line-height:1.2; }
+    .recording-badge.history { border-color:#765342; color:#e8c58e; }
+    .recording-badge.slam { border-color:#4c667d; color:#b9d9ef; }
+    .recording-badge.cloud { border-color:#68794e; color:#d8e7b3; }
+    .orientation-grid { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
+    .orientation-grid .control-label { margin:.1rem 0; }
+    .orientation-status { padding:.5rem; border:1px solid #4b3a61; border-radius:.5rem; color:var(--muted); background:#0e0b16; font-size:.78rem; }
+    .brand-subtitle { letter-spacing:.01em; }
+    .brand-card { display:grid; grid-template-columns:minmax(0,1fr) 9rem; align-items:center; gap:1rem; overflow:hidden; background:radial-gradient(circle at 88% 22%,#4c1b2a66,transparent 42%),linear-gradient(145deg,#201732,#140e1d); }
+    .brand-card-copy { min-width:0; }
+    .brand-radar { display:block; width:3.6rem; height:3rem; margin:.05rem 0 .35rem; }
+    .brand-radar svg { width:100%; height:100%; display:block; overflow:visible; }
+    .brand-card-copy .brand-lockup { width:min(100%,15rem); height:auto; margin:.45rem 0 .55rem; display:block; }
+    .brand-card-copy p { margin:.35rem 0 0; color:var(--muted); font-size:.8rem; }
+    .brand-emblem { position:relative; width:9rem; max-width:100%; aspect-ratio:1; justify-self:end; isolation:isolate; }
+    .brand-emblem > img, .brand-emblem > svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+    .brand-emblem > svg { pointer-events:none; }
+    .motion-toggle { display:flex; align-items:flex-start; gap:.55rem; }
+    .motion-toggle input { width:auto; margin-top:.2rem; accent-color:var(--accent); }
+    .motion-toggle small { display:block; color:var(--muted); margin-top:.15rem; }
+    .motion-status { color:var(--muted); font-size:.75rem; margin:.45rem 0 0; }
+    @keyframes parallax-brand-pulse { 0%,100% { opacity:0; transform:scale(.72); } 45%,65% { opacity:.78; transform:scale(1.12); } }
+    @keyframes parallax-spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .brand-logo:hover::after, .brand-logo:focus-visible::after, .brand-logo:focus-within::after, .brand:focus-visible .brand-logo::after { animation:none; opacity:0; } }
+    html[data-decorative-motion="off"] .brand-logo::after { animation:none !important; opacity:0 !important; }
+    html[data-decorative-motion="off"] .parallax-motion, html[data-decorative-motion="off"] .parallax-motion *, html[data-decorative-motion="off"] .parallax-panel-enter { animation:none !important; transition:none !important; }
+    @media (prefers-reduced-motion: reduce) { .loading-spinner { animation:none; } }
+    @media (max-width:900px) { header { flex-wrap:wrap; } .brand { min-width:auto; } .header-spacer { display:none; } main { grid-template-columns:1fr; } .control-column { height:auto; min-height:0; } aside { height:auto; min-height:0; } .sidebar-panel { max-height:none; } #scanCard canvas { margin-top:.55rem; } #viewport { height:min(68vh,720px); min-height:280px; } .workspace-heading { align-items:flex-start; flex-direction:column; } .telemetry { justify-content:flex-start; } .brand-card { grid-template-columns:1fr 7rem; } .brand-card-copy .brand-lockup { max-width:12rem; } }
+    @media (max-width:560px) { .brand-card { grid-template-columns:1fr; } .brand-emblem { justify-self:center; width:8rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand parallax-hover-target" href="./" aria-label="PARALLAX spatial mapping console home" title="Return to the PARALLAX spatial mapping console"><span class="brand-logo"><img class="brand-mark" src="assets/mark.svg" alt=""></span><span><span class="brand-title">PARALLAX</span><span class="brand-subtitle">LiDAR · SLAM · 3D</span></span></a>
+    <div class="header-spacer"></div>
+    <div class="header-actions"><span id="status">Disconnected</span><button id="connect" class="button-primary">Connect</button></div>
+  </header>
+  <main>
+    <section class="workspace">
+      <div class="workspace-heading"><div><span class="eyebrow">PARALLAX WORKSPACE</span><h1 id="viewTitle">SLAM map</h1><p id="viewSubtitle" class="view-subtitle">Occupancy map and live scan context</p></div><div class="telemetry"><div class="telemetry-chip">Map <strong id="mapState">waiting</strong></div><div class="telemetry-chip">Scans <strong id="scanCount">0</strong></div><div class="telemetry-chip">Frame <strong id="frame">—</strong></div><div class="telemetry-chip">3D <strong id="cloudCount">0</strong></div></div></div>
+      <div id="viewport" data-view="slam"><canvas id="map"></canvas><canvas id="scanView" width="960" height="640"></canvas><canvas id="cloudView" width="960" height="640" aria-label="Interactive provisional 3D point cloud"></canvas><div class="viewport-toolbar"><div class="view-buttons"><button id="showSlam" class="active">SLAM map</button><button id="showLive">Live LiDAR</button><button id="showCloud">3D cloud</button></div><div class="zoom-buttons"><button id="zoomOut" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button></div></div><div id="viewportLoading" class="viewport-loading" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span><span id="viewportLoadingText">Loading visualization…</span></div></div>
+    </section>
+    <div class="control-column">
+    <aside id="controlRail" data-panel="workspacePanel">
+      <nav class="sidebar-tabs" role="tablist" aria-label="Workspace controls"><button type="button" class="active" data-panel="workspacePanel" role="tab" aria-selected="true">Workspace</button><button type="button" data-panel="sweepPanel" role="tab" aria-selected="false">Sweep</button><button type="button" data-panel="recordingsPanel" role="tab" aria-selected="false">Recordings</button><button type="button" data-panel="settingsPanel" role="tab" aria-selected="false">Settings</button></nav>
+      <section id="workspacePanel" class="sidebar-panel active" role="tabpanel">
+        <h2 class="panel-title">Workspace <button type="button" class="info-tip" aria-label="Workspace information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Start a stationary 2D map, monitor raw LiDAR, or load a saved PGM map.</span></button></h2>
+        <div class="card"><span class="card-title">Scan session <button type="button" class="info-tip" aria-label="Scan session information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">New sessions receive a date/time name automatically. Enter a custom name when you need a recognizable recording label.</span></button></span><label class="control-label">Session name<input id="session" value="" placeholder="Auto-generated date/time name" aria-label="Session name"></label><p id="sessionStorageNote" class="storage-note">Save location: connect to see the Pi storage path.</p><label class="motion-toggle"><input id="cameraRecordDuringScan" type="checkbox"><span><strong>Record camera during this session</strong><small>Saves sparse timestamped JPEGs beside the camera service capture folder; LiDAR and ROS recording continue independently.</small></span></label><label class="control-label"><span>Camera frame interval <button type="button" class="info-tip" aria-label="Camera recording interval information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">One JPEG is saved at this interval while a scan or stationary sweep is active. Longer intervals reduce storage and CPU use.</span></button></span><select id="cameraRecordInterval" disabled><option value="1">1 second</option><option value="2">2 seconds</option><option value="5" selected>5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option></select></label><p id="cameraRecordStatus" class="metric">Camera recording is off.</p><div class="button-row"><button id="newSession" type="button">New date/time name</button><button id="startScan" class="button-primary" disabled>Start scan</button><button id="stopScan" disabled>Stop scan</button></div></div>
+        <div class="card"><span class="card-title">Current telemetry <button type="button" class="info-tip" aria-label="Current telemetry information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Map updates are throttled to keep controls responsive. The preview card below remains on the latest raw scan.</span></button></span><div class="stat-grid"><div class="stat"><span>Last scan</span><strong id="scanAge">waiting</strong></div><div class="stat"><span>Data frame</span><strong id="frameMirror">—</strong></div></div><div class="legend"><span><i class="swatch" style="background:#f1a45b"></i>occupied</span><span><i class="swatch" style="background:#dce7f5"></i>free</span><span><i class="swatch" style="background:#273247"></i>unknown</span></div></div>
+        <div class="card sensor-health"><span class="card-title">Platform telemetry <button type="button" class="info-tip" aria-label="Platform telemetry information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Optional BNO085/BMI160 telemetry. Values remain unavailable until the corresponding sensor is connected and reporting; the camera is optional.</span></button></span><div class="stat-grid"><div class="stat"><span>Platform pose</span><strong id="platformPoseState">unavailable</strong></div><div class="stat"><span>Trajectory</span><strong id="platformTrajectoryState">0 poses</strong></div><div class="stat"><span>Carriage IMU</span><strong id="carriageImuState">not reporting</strong></div><div class="stat"><span>Base IMU</span><strong id="baseImuState">not reporting</strong></div><div class="stat"><span>Relative angle</span><strong id="relativeImuAngle">—</strong></div><div class="stat"><span>Camera</span><strong id="cameraState">optional / offline</strong></div></div><p id="platformPoseSummary" class="metric">LiDAR/SLAM pose is unavailable until the optional platform pose adapter is enabled.</p><div class="button-row"><button id="resetLocalization" type="button">Reset localization</button></div><p id="imuPoseSummary" class="metric">Orientation estimates are unavailable until a valid quaternion arrives.</p><p id="cameraMotionState" class="metric">Camera feature tracking is optional and currently unavailable.</p><div id="cameraOverlayWrap" class="camera-overlay-wrap" hidden><img id="cameraFeed" class="camera-preview" alt="Optional fixed front-facing camera feed"><canvas id="cameraOverlay" aria-label="Optional LiDAR projection overlay"></canvas></div></div>
+        <div class="card"><span class="card-title">Offline file viewer <button type="button" class="info-tip" aria-label="Offline file viewer information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">These local file pickers work without the Raspberry Pi. Use them with the Mac-only backup mode or to inspect a downloaded session.</span></button></span><label class="control-label">Open a saved PGM SLAM map<input id="mapFile" type="file" accept=".pgm,image/x-portable-graymap"></label><label class="control-label">Open a saved PLY 3D cloud<input id="plyFile" type="file" accept=".ply,application/octet-stream"></label><label class="control-label">Open a saved LiDAR snapshot<input id="cloudFile" type="file" accept=".json,application/json"></label><p id="offlineFileStatus" class="metric">Choose a local PGM, PLY, or LiDAR JSON file to inspect it on the Mac.</p></div>
+      </section>
+      <section id="sweepPanel" class="sidebar-panel" role="tabpanel" hidden>
+        <h2 class="panel-title">3D stationary sweep <button type="button" class="info-tip" aria-label="3D stationary sweep information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Sweep the servo-mounted LiDAR while the platform remains still. Stationary sweeps build the provisional 3D cloud and do not run planar SLAM.</span></button></h2>
+        <div class="card"><label class="control-label"><span><input id="sweepArmed" type="checkbox"> I completed the servo power and clearance review <button type="button" class="info-tip" aria-label="Servo safety information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Confirm the external 6 V supply, mechanical clearance, and safe tilt limits before enabling motion.</span></button></span></label><label class="control-label"><span class="control-heading">Sweep speed <button type="button" class="info-tip" aria-label="Sweep speed information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Rates are open-loop estimates from the configured pulse steps and intervals; actual shaft speed varies with load.</span></button></span><select id="sweepSpeed" disabled><option value="precision" data-label="Precision — finest, slowest" data-rate-deg="3.54">Precision — finest, slowest</option><option value="fine" data-label="Fine — finer resolution" data-rate-deg="9.44">Fine — finer resolution</option><option value="slow" data-label="Slow — highest overlap" data-rate-deg="28.33">Slow — highest overlap</option><option value="normal" data-label="Normal" data-rate-deg="113.33" selected>Normal</option><option value="fast" data-label="Fast — shortest sweep" data-rate-deg="226.67">Fast — shortest sweep</option></select></label><p id="sweepSpeedNote" class="metric">Selected rate appears here.</p><label class="control-label"><span class="control-heading">Tilt range preset <button type="button" class="info-tip" aria-label="Tilt range information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">The assumed 180° servo uses a calibrated ±90° symmetric software limit.</span></button></span><select id="sweepAnglePreset" disabled><option value="5">±5°</option><option value="10">±10° — narrow</option><option value="15">±15°</option><option value="20">±20°</option><option value="25">±25°</option><option value="30" selected>±30° — default</option><option value="35">±35°</option><option value="40">±40°</option><option value="45">±45°</option><option value="50">±50°</option><option value="55">±55°</option><option value="60">±60°</option><option value="65">±65°</option><option value="70">±70°</option><option value="75">±75°</option><option value="80">±80°</option><option value="85">±85°</option><option value="90">±90° — maximum configured</option></select></label><label class="control-label"><span class="control-heading">Custom tilt (whole degrees, 1–90°) <button type="button" class="info-tip" aria-label="Custom tilt information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Decimal entries are rounded to whole degrees and constrained to 1–90° for the assumed 180° servo.</span></button></span><input id="sweepAngleCustom" type="number" min="1" max="90" step="1" value="30" inputmode="numeric" disabled></label><div class="button-row"><button id="startSweep" class="button-primary" disabled>Start sweep</button><button id="stopSweep" disabled>Stop sweep</button><button id="recenterServo" class="button-warn" disabled>Recenter servo</button></div></div>
+        <div class="card"><span class="card-title">Motion notes <button type="button" class="info-tip" aria-label="Motion notes information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Recenter ramps to level instead of snapping, then releases the servo. Motion remains blocked unless the control plane was started with SERVO_COMMANDS=1.</span></button></span></div>
+      </section>
+      <section id="recordingsPanel" class="sidebar-panel" role="tabpanel" hidden>
+        <h2 class="panel-title">Previous recordings <button type="button" class="info-tip" aria-label="Previous recordings information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Browse saved maps, 3D clouds, and raw bags without leaving the workspace.</span></button></h2><div class="card"><button id="refreshRecordings">Refresh recordings</button><div class="recording-tabs" role="tablist" aria-label="Saved recording filters"><button type="button" class="active" data-recording-filter="all">All</button><button type="button" data-recording-filter="maps">Maps</button><button type="button" data-recording-filter="clouds">3D clouds</button><button type="button" data-recording-filter="history">SLAM / LiDAR history</button><button type="button" data-recording-filter="bags">Raw bags</button></div><div id="recordingStatus" class="recording-status" role="status" aria-live="polite" hidden></div><div id="recordings" class="metric">Connect to load saved maps.</div></div></section>
+      <section id="settingsPanel" class="sidebar-panel" role="tabpanel" hidden>
+        <h2 class="panel-title">Settings <button type="button" class="info-tip" aria-label="Settings information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Connection endpoints, sweep display units, and the 3D frame-of-reference display.</span></button></h2>
+        <div class="card"><span class="card-title">Connections <button type="button" class="info-tip" aria-label="Connections information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Use the local tunnel endpoints unless you are connecting directly to the Pi.</span></button></span><label class="control-label">ROS bridge URL<input id="url" value="ws://127.0.0.1:19090" aria-label="ROS bridge URL"></label><label class="control-label">Recordings URL<input id="artifacts" value="http://127.0.0.1:18081" aria-label="Recordings URL"></label><label class="control-label">Camera URL<input id="cameraUrl" value="http://127.0.0.1:18082" aria-label="Camera URL"></label><div class="button-row"><button id="connectSettings" type="button">Connect using these URLs</button><button id="cameraConnect" type="button">Connect camera</button><button id="cameraCapture" type="button">Capture image</button></div></div>
+        <div class="card"><span class="card-title">Camera stream <button type="button" class="info-tip" aria-label="Camera stream settings information"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">These settings restart only the optional camera process. LiDAR, SLAM, servo, and Teensy communication continue independently.</span></button></span><div class="orientation-grid"><label class="control-label">Resolution<select id="cameraResolution"><option value="640x480">640×480 · low latency</option><option value="1280x720" selected>1280×720 · balanced</option><option value="1920x1080">1920×1080 · higher detail</option></select></label><label class="control-label">Frame rate<select id="cameraRate"><option value="5">5 Hz</option><option value="10" selected>10 Hz</option><option value="15">15 Hz</option><option value="30">30 Hz</option></select></label></div><label class="motion-toggle"><input id="cameraFeatureTracking" type="checkbox"><span><strong>Enable camera feature tracking</strong><small>Optional visual-motion confidence only; it never replaces LiDAR metric pose.</small></span></label><label class="motion-toggle"><input id="cameraProjectionOverlay" type="checkbox" disabled><span><strong>Show LiDAR projection overlay</strong><small>Draws calibrated, FOV-checked LiDAR returns over the fixed camera feed.</small></span></label><button id="cameraApply" type="button">Apply camera stream settings</button><p id="cameraConfigStatus" class="metric">Current settings appear after connecting.</p><p id="cameraCalibrationStatus" class="metric">Calibration status appears after connecting.</p><p id="cameraSyncStatus" class="metric">Camera/LiDAR synchronization appears after connecting.</p></div>
+        <div class="card"><span class="card-title">Run storage <button type="button" class="info-tip" aria-label="Run storage information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">This is a path on the Raspberry Pi/container, not on the Mac. The next scan or sweep writes maps, bags, and logs beneath this root. It must be mounted and writable to survive a container restart.</span></button></span><p id="storageSummary" class="storage-summary">Connect to show the Pi save location.</p><label class="control-label">Pi save root for the next run<input id="storageRoot" value="/workspace" placeholder="/workspace" spellcheck="false" aria-label="Pi save root for the next run"></label><div class="button-row"><button id="storageDefault" type="button">Use default root</button></div><p class="metric">Default project folders: <code>maps/</code>, <code>bags/</code>, and <code>logs/</code>. The included portable profile is <code>/workspace/recordings</code>.</p></div>
+        <div class="card"><span class="card-title">Sweep speed display <button type="button" class="info-tip" aria-label="Sweep speed display information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Rates are calculated from configured pulse steps and intervals. They are estimates, not closed-loop servo measurements.</span></button></span><label class="control-label">Angular rate unit<select id="speedUnit"><option value="deg/sec">Degrees per second (deg/sec)</option><option value="rad/s">Radians per second (rad/s)</option></select></label></div>
+        <div class="card"><span class="card-title">3D orientation <button type="button" class="info-tip" aria-label="3D orientation information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Choose which sensor-frame direction faces the viewer and which points upward. Front and Up must use different axes.</span></button></span><div class="orientation-grid"><label class="control-label">Front<select id="orientationFront"><option value="+x">+X</option><option value="-x">−X</option><option value="+y">+Y</option><option value="-y">−Y</option><option value="+z" selected>+Z</option><option value="-z">−Z</option></select></label><label class="control-label">Up<select id="orientationUp"><option value="+x">+X</option><option value="-x">−X</option><option value="+y" selected>+Y</option><option value="-y">−Y</option><option value="+z">+Z</option><option value="-z">−Z</option></select></label></div><div id="orientationStatus" class="orientation-status">Front +Z · Up +Y</div><button id="orientationReset" type="button">Reset 3D orientation</button></div>
+        <div class="card"><span class="card-title">Decorative motion <button type="button" class="info-tip" aria-label="Decorative motion information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Controls branding-only pulse, radar, scan-beam, and panel transition effects. Live LiDAR, SLAM, 3D rendering, and control timing are not animated by this setting.</span></button></span><label class="motion-toggle"><input id="decorativeMotion" type="checkbox" checked><span><strong>Enable PARALLAX motion</strong><small>System reduced-motion preferences always take priority.</small></span></label><p id="motionStatus" class="motion-status" aria-live="polite">Decorative effects enabled.</p></div>
+        <div class="card brand-card"><div class="brand-card-copy"><span class="eyebrow">PARALLAX / V4 MOTION EDITION</span><span class="brand-radar parallax-motion" data-motion="once" aria-hidden="true"><svg viewBox="0 0 256 216" xmlns="http://www.w3.org/2000/svg"><circle cx="128" cy="108" r="82" fill="#0A0810" stroke="#523D69" stroke-width="5"/><path class="px-radar" d="M128 32 A76 76 0 0 1 204 108" fill="none" stroke="#C9A227" stroke-width="8" stroke-linecap="round"/><path class="px-sweep" d="M128 108 L121 188 L135 188Z" fill="#E4C66B" opacity="0"/><circle cx="128" cy="108" r="23" fill="#7B1526"/><circle class="px-halo" cx="128" cy="108" r="31" fill="#7B1526" opacity="0"/><circle cx="128" cy="108" r="10" fill="#F04A4A"/></svg></span><img class="brand-lockup" src="assets/logo-horizontal.svg" alt="PARALLAX"><strong>Spatial perception, in motion.</strong><p>Branding animation is decorative only; the crimson scanner core does not indicate live laser activity.</p></div><div class="brand-emblem parallax-motion" data-motion="once" data-brand-demo><img src="assets/emblem.webp" alt="PARALLAX scanning eye over a mapped city"><svg viewBox="0 0 1248 1248" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="px-full-halo"><stop stop-color="#F04A4A" stop-opacity=".8"/><stop offset=".4" stop-color="#7B1526" stop-opacity=".75"/><stop offset="1" stop-color="#7B1526" stop-opacity="0"/></radialGradient><linearGradient id="px-full-beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E4C66B" stop-opacity=".8"/><stop offset="1" stop-color="#C9A227" stop-opacity=".08"/></linearGradient><clipPath id="px-full-clip"><path d="M626 362 L412 619 L410 710 L835 710 L835 614Z"/></clipPath></defs><g clip-path="url(#px-full-clip)"><path class="px-emblem-sweep" d="M626 362 L608 755 L645 755Z" fill="url(#px-full-beam)" opacity="0"/></g><circle class="px-emblem-glow" cx="626" cy="362" r="51" fill="url(#px-full-halo)" opacity="0"/><path class="px-route" d="M617 846 C512 816 493 785 611 762 S810 724 637 709" fill="none" stroke="#FFF0B0" stroke-width="5" stroke-linecap="round" opacity="0"/><g class="px-reveal" fill="#E4C66B" opacity="0"><circle cx="379" cy="493" r="3"/><circle cx="542" cy="575" r="3"/><circle cx="934" cy="468" r="3"/><circle cx="936" cy="643" r="3"/><circle cx="981" cy="747" r="3"/></g></svg></div></div>
+      </section>
+    </aside>
+      <div class="card live-preview-card" id="scanCard"><span class="card-title"><span id="miniPreviewTitle">Live LiDAR preview</span> <button id="miniPreviewInfo" type="button" class="info-tip" aria-label="Live LiDAR preview information" aria-expanded="false"><span aria-hidden="true">i</span><span class="info-popover" role="tooltip">Compact raw range-return preview while the main view shows SLAM or 3D cloud context.</span></button></span><canvas id="miniView" width="480" height="320"></canvas></div>
+    </div>
+  </main>
+  <script>
+    const canvas = document.querySelector('#map');
+    const scanCanvas = document.querySelector('#scanView');
+    const scanCtx = scanCanvas.getContext('2d');
+    const cloudCanvas = document.querySelector('#cloudView');
+    const cloudCtx = cloudCanvas.getContext('2d');
+    const miniCanvas = document.querySelector('#miniView');
+    const miniCtx = miniCanvas.getContext('2d');
+    const ctx = canvas.getContext('2d');
+    const status = document.querySelector('#status');
+    const viewport = document.querySelector('#viewport');
+    const offlineMode = new URLSearchParams(window.location.search).get('offline') === '1';
+    let socket, scans = 0, mapImage, mapMeta, pendingMap, framePending = false, view = {scale: 1, x: 0, y: 0}, latestScanAt = 0, lastScan = null, projectMode = 'mapping';
+    let cloudPoints = [], cloudSession = '', cloudPollTimer = null, cloudYaw = 0.55, cloudPitch = 0.35, cloudZoom = 1, cloudDrag = null, cloudFrontAxis = '+z', cloudUpAxis = '+y';
+    let recordingsData = [], recordingsBase = '', recordingsFilter = 'all', generatedSessionName = '', cameraPollTimer = null;
+    let cameraCalibration = null, latestServoPulse = 1500, cameraProjectionEnabled = false;
+    try { cameraProjectionEnabled = localStorage.getItem('parallax.cameraProjectionOverlay') === 'on'; } catch (_) {}
+    let localizationTelemetry = {pose:{valid:false}, trajectory:[]};
+    let defaultStorageRoot = '/workspace', storageDraft = '';
+    try { storageDraft = localStorage.getItem('parallax.storageRoot') || ''; } catch (_) {}
+    const sweepSpeedProfiles = {precision:{label:'Precision — finest, slowest', rateDeg:3.54}, fine:{label:'Fine — finer resolution', rateDeg:9.44}, slow:{label:'Slow — highest overlap', rateDeg:28.33}, normal:{label:'Normal', rateDeg:113.33}, fast:{label:'Fast — shortest sweep', rateDeg:226.67}};
+    let speedDisplayUnit = 'deg/sec';
+    try { speedDisplayUnit = localStorage.getItem('rplidar.speedUnit') === 'rad/s' ? 'rad/s' : 'deg/sec'; } catch (_) {}
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let decorativeMotionEnabled = true;
+    try { decorativeMotionEnabled = localStorage.getItem('parallax.decorativeMotion') !== 'off'; } catch (_) {}
+    function applyDecorativeMotion() {
+      const systemReduced = reducedMotionQuery.matches;
+      const enabled = decorativeMotionEnabled && !systemReduced;
+      document.documentElement.dataset.decorativeMotion = enabled ? 'on' : 'off';
+      const toggle = document.querySelector('#decorativeMotion');
+      const note = document.querySelector('#motionStatus');
+      if (toggle) toggle.checked = decorativeMotionEnabled;
+      if (note) note.textContent = systemReduced ? 'Disabled by system reduced-motion preference.' : (decorativeMotionEnabled ? 'Decorative effects enabled.' : 'Decorative effects disabled.');
+      document.querySelectorAll('[data-brand-demo], .brand-radar').forEach(element => {
+        if (!enabled) { element.dataset.motion = 'off'; element.dataset.paused = 'true'; return; }
+        element.dataset.paused = 'false';
+        if (element.hasAttribute('data-brand-demo')) { element.dataset.motion = 'off'; void element.offsetWidth; element.dataset.motion = 'once'; }
+        else if (element.classList.contains('brand-radar')) { element.dataset.motion = 'once'; }
+      });
+    }
+    reducedMotionQuery.addEventListener?.('change', applyDecorativeMotion);
+    const pad = value => String(value).padStart(2, '0');
+    function makeTimestampSessionName(prefix = 'scan') {
+      const now = new Date();
+      const name = `${prefix}-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${String(now.getMilliseconds()).padStart(3, '0')}`;
+      generatedSessionName = name; document.querySelector('#session').value = name; return name;
+    }
+    function normalizeStorageRoot(value) {
+      const root = String(value || '').trim().replace(/\/+$/, '') || '/workspace';
+      return /^\/[A-Za-z0-9._/-]+$/.test(root) ? root : null;
+    }
+    function setStorageStatus(value = {}) {
+      const root = value.storage_root || defaultStorageRoot;
+      defaultStorageRoot = value.storage_root || defaultStorageRoot;
+      const input = document.querySelector('#storageRoot');
+      if (input && (!input.dataset.userEdited || value.state === 'starting' || value.state === 'scanning' || value.state === 'sweeping' || value.state === 'stopping')) {
+        input.value = root;
+        input.dataset.userEdited = 'false';
+      }
+      const maps = value.maps_dir || `${root}/maps`;
+      const bags = value.bags_dir || `${root}/bags`;
+      const logs = value.logs_dir || `${root}/logs`;
+      const summary = document.querySelector('#storageSummary');
+      const note = document.querySelector('#sessionStorageNote');
+      if (summary) summary.textContent = `Pi root: ${root} · maps: ${maps} · bags: ${bags} · logs: ${logs}`;
+      if (note) note.textContent = `Save location: ${maps} · ${bags}`;
+    }
+    function storageRootForStart() {
+      const input = document.querySelector('#storageRoot');
+      const root = normalizeStorageRoot(input?.value || storageDraft || defaultStorageRoot);
+      if (!root) {
+        status.textContent = 'Invalid Pi save root — use an absolute path without spaces';
+        input?.focus();
+        return null;
+      }
+      storageDraft = root;
+      if (input) { input.value = root; input.dataset.userEdited = 'false'; }
+      try { localStorage.setItem('parallax.storageRoot', root); } catch (_) {}
+      return root;
+    }
+    function sessionNameForStart(mode) {
+      const field = document.querySelector('#session');
+      let base = field.value.trim();
+      if (!base || base === generatedSessionName) base = makeTimestampSessionName(mode === 'sweep' ? 'sweep' : 'scan');
+      else generatedSessionName = '';
+      field.value = base;
+      return mode === 'sweep' && !base.endsWith('-sweep') ? `${base}-sweep` : base;
+    }
+    function normalizeAngleInput(value) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return 30;
+      return Math.max(1, Math.min(90, Math.round(numeric)));
+    }
+    function setSweepAngleUi(value) {
+      const angle = normalizeAngleInput(value);
+      document.querySelector('#sweepAngleCustom').value = angle;
+      const preset = document.querySelector('#sweepAnglePreset');
+      preset.value = Array.from(preset.options).some(option => Number(option.value) === angle) ? String(angle) : '';
+      return angle;
+    }
+    function selectedSweepAngle() {
+      const custom = document.querySelector('#sweepAngleCustom').value;
+      return setSweepAngleUi(custom === '' ? document.querySelector('#sweepAnglePreset').value : custom);
+    }
+    function formatSweepRate(rateDeg) {
+      if (speedDisplayUnit === 'rad/s') return `${(rateDeg * Math.PI / 180).toFixed(2)} rad/s`;
+      return `${rateDeg.toFixed(1)} deg/sec`;
+    }
+    function formatSweepSpeed(speed) {
+      const profile = sweepSpeedProfiles[speed] || sweepSpeedProfiles.normal;
+      return formatSweepRate(profile.rateDeg);
+    }
+    function updateSweepSpeedLabels() {
+      const select = document.querySelector('#sweepSpeed');
+      Object.entries(sweepSpeedProfiles).forEach(([key, profile]) => {
+        const option = select.querySelector(`option[value="${key}"]`);
+        if (option) option.textContent = `${profile.label} · ${formatSweepRate(profile.rateDeg)}`;
+      });
+      const selected = sweepSpeedProfiles[select.value] || sweepSpeedProfiles.normal;
+      document.querySelector('#sweepSpeedNote').textContent = `Selected rate: ${formatSweepRate(selected.rateDeg)} · open-loop estimate`;
+    }
+    const axisVectors = {'+x':[1,0,0], '-x':[-1,0,0], '+y':[0,1,0], '-y':[0,-1,0], '+z':[0,0,1], '-z':[0,0,-1]};
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    function orientationBasis() {
+      const front = axisVectors[cloudFrontAxis] || axisVectors['+z'];
+      const up = axisVectors[cloudUpAxis] || axisVectors['+y'];
+      const right = cross(up, front);
+      return Math.abs(dot(front, up)) > .5 ? null : {front, up, right};
+    }
+    function updateOrientationStatus(message = '') {
+      document.querySelector('#orientationStatus').textContent = message || `Front ${cloudFrontAxis.toUpperCase()} · Up ${cloudUpAxis.toUpperCase()}`;
+    }
+    function setOrientation(axis, value) {
+      const previous = axis === 'front' ? cloudFrontAxis : cloudUpAxis;
+      const nextFront = axis === 'front' ? value : cloudFrontAxis;
+      const nextUp = axis === 'up' ? value : cloudUpAxis;
+      if (nextFront.replace(/[+-]/, '') === nextUp.replace(/[+-]/, '')) {
+        document.querySelector(axis === 'front' ? '#orientationFront' : '#orientationUp').value = previous;
+        updateOrientationStatus('Front and Up must use different axes');
+        return;
+      }
+      if (axis === 'front') cloudFrontAxis = value; else cloudUpAxis = value;
+      updateOrientationStatus(); drawCloud();
+    }
+    function resetOrientation() {
+      cloudFrontAxis = '+z'; cloudUpAxis = '+y'; cloudYaw = 0.55; cloudPitch = 0.35; cloudZoom = 1;
+      document.querySelector('#orientationFront').value = cloudFrontAxis; document.querySelector('#orientationUp').value = cloudUpAxis; updateOrientationStatus(); drawCloud();
+    }
+    function setPanel(panelId) {
+      document.querySelector('#controlRail').dataset.panel = panelId;
+      document.querySelectorAll('.sidebar-panel').forEach(panel => { const active = panel.id === panelId; panel.classList.toggle('active', active); panel.hidden = !active; if (active && decorativeMotionEnabled && !reducedMotionQuery.matches) { panel.classList.remove('parallax-panel-enter'); void panel.offsetWidth; panel.classList.add('parallax-panel-enter'); } });
+      document.querySelectorAll('[data-panel]').forEach(button => { const active = button.dataset.panel === panelId; button.classList.toggle('active', active); button.setAttribute('aria-selected', String(active)); });
+    }
+    function positionInfoTip(button) {
+      const popover = button.querySelector('.info-popover');
+      if (!popover) return;
+      const rect = button.getBoundingClientRect();
+      const margin = 12, gap = 8, width = Math.min(272, Math.max(160, window.innerWidth - margin * 2));
+      let left = Math.min(Math.max(margin, rect.right - width), window.innerWidth - width - margin);
+      let top = rect.bottom + gap;
+      button.style.setProperty('--info-left', `${left}px`);
+      button.style.setProperty('--info-top', `${top}px`);
+      requestAnimationFrame(() => {
+        const box = popover.getBoundingClientRect();
+        if (box.bottom > window.innerHeight - margin) top = Math.max(margin, rect.top - box.height - gap);
+        if (box.right > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - box.width - margin);
+        if (box.left < margin) left = margin;
+        button.style.setProperty('--info-left', `${left}px`);
+        button.style.setProperty('--info-top', `${top}px`);
+      });
+    }
+    function closeInfoTip(button) {
+      button.classList.remove('open'); button.setAttribute('aria-expanded', 'false');
+    }
+    function closeInfoTips() { document.querySelectorAll('.info-tip.open').forEach(closeInfoTip); }
+    document.querySelectorAll('.info-tip').forEach(button => {
+      button.addEventListener('mouseenter', () => positionInfoTip(button));
+      button.addEventListener('focus', () => positionInfoTip(button));
+      button.addEventListener('mouseleave', () => { if (!button.matches(':focus-visible')) closeInfoTip(button); });
+      button.addEventListener('click', event => {
+        event.preventDefault(); event.stopPropagation();
+        const open = !button.classList.contains('open');
+        closeInfoTips();
+        if (open) { button.classList.add('open'); button.setAttribute('aria-expanded', 'true'); positionInfoTip(button); }
+      });
+    });
+    document.addEventListener('click', closeInfoTips);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeInfoTips(); });
+    document.addEventListener('scroll', closeInfoTips, true);
+    window.addEventListener('resize', closeInfoTips);
+    function updateMiniPreviewLabel(mode = viewport.dataset.view) {
+      const isMap = mode === 'live';
+      const title = document.querySelector('#miniPreviewTitle');
+      const info = document.querySelector('#miniPreviewInfo');
+      if (title) title.textContent = isMap ? 'SLAM map preview' : 'Live LiDAR preview';
+      if (info) {
+        const label = isMap ? 'SLAM map' : 'Live LiDAR';
+        const description = isMap
+          ? 'Compact occupancy-map preview while the main view shows raw LiDAR ranges.'
+          : 'Compact raw range-return preview while the main view shows SLAM or 3D cloud context.';
+        info.setAttribute('aria-label', `${label} preview information`);
+        const popover = info.querySelector('.info-popover');
+        if (popover) popover.textContent = description;
+      }
+    }
+    function setView(mode) {
+      const live = mode === 'live', cloud = mode === 'cloud';
+      viewport.dataset.view = mode;
+      updateMiniPreviewLabel(mode);
+      viewport.classList.toggle('live-mode', live);
+      viewport.classList.toggle('cloud-mode', cloud);
+      document.querySelector('#showLive').classList.toggle('active', live);
+      document.querySelector('#showCloud').classList.toggle('active', cloud);
+      document.querySelector('#showSlam').classList.toggle('active', !live && !cloud);
+      const viewInfo = {slam:['SLAM map', projectMode === 'sweep' ? 'Not active during a stationary sweep · run a map scan for SLAM' : 'Occupancy map and live scan context'], live:['Live LiDAR','Raw range returns from the current scan'], cloud:['3D cloud','Servo-lifted point cloud from the active or saved sweep']};
+      document.querySelector('#viewTitle').textContent = viewInfo[mode][0]; document.querySelector('#viewSubtitle').textContent = viewInfo[mode][1];
+      if (live) { drawScan(lastScan || {ranges: []}, false); drawMiniMap(); }
+      else if (cloud) drawCloud();
+      else { render(); if (lastScan) miniCtx.drawImage(scanCanvas, 0, 0, miniCanvas.width, miniCanvas.height); }
+    }
+    function drawMiniMap() { miniCtx.fillStyle = '#05070a'; miniCtx.fillRect(0, 0, miniCanvas.width, miniCanvas.height); if (mapImage) { const scale = Math.min(miniCanvas.width / mapImage.width, miniCanvas.height / mapImage.height) * .9; miniCtx.imageSmoothingEnabled = false; miniCtx.drawImage(mapImage, (miniCanvas.width - mapImage.width * scale) / 2, (miniCanvas.height - mapImage.height * scale) / 2, mapImage.width * scale, mapImage.height * scale); } }
+    function drawScan(scan, markFresh = true) { lastScan = scan; const w = scanCanvas.width, h = scanCanvas.height, cx = w / 2, cy = h / 2, radius = Math.min(w, h) * .42, max = scan.range_max || 8; scanCtx.fillStyle = '#080c13'; scanCtx.fillRect(0, 0, w, h); scanCtx.strokeStyle = '#1d3044'; scanCtx.lineWidth = 2; [0.25, 0.5, 0.75, 1].forEach(f => { scanCtx.beginPath(); scanCtx.arc(cx, cy, radius * f, 0, Math.PI * 2); scanCtx.stroke(); }); scanCtx.strokeStyle = '#39516b'; scanCtx.beginPath(); scanCtx.moveTo(cx - radius, cy); scanCtx.lineTo(cx + radius, cy); scanCtx.moveTo(cx, cy - radius); scanCtx.lineTo(cx, cy + radius); scanCtx.stroke(); scanCtx.fillStyle = '#f1a45b'; scanCtx.beginPath(); (scan.ranges || []).forEach((range, i) => { if (!Number.isFinite(range) || range <= (scan.range_min || 0) || range >= max) return; const angle = scan.angle_min + i * scan.angle_increment, d = radius * range / max; scanCtx.moveTo(cx + Math.cos(angle) * d + 2, cy - Math.sin(angle) * d); scanCtx.arc(cx + Math.cos(angle) * d, cy - Math.sin(angle) * d, 2, 0, Math.PI * 2); }); scanCtx.fill(); drawCameraOverlay(); if (viewport.dataset.view !== 'live') miniCtx.drawImage(scanCanvas, 0, 0, miniCanvas.width, miniCanvas.height); if (markFresh) { latestScanAt = performance.now(); document.querySelector('#scanAge').textContent = 'just now'; } }
+    function rotateCameraVector(q, point) {
+      const [x, y, z] = point, qx = Number(q?.[0] || 0), qy = Number(q?.[1] || 0), qz = Number(q?.[2] || 0), qw = Number(q?.[3] ?? 1);
+      const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
+      return [x + qw * tx + (qy * tz - qz * ty), y + qw * ty + (qz * tx - qx * tz), z + qw * tz + (qx * ty - qy * tx)];
+    }
+    function projectCameraPoint(point) {
+      const calibration = cameraCalibration;
+      if (!calibration?.calibrated || !calibration.intrinsics || !calibration.parent_to_camera) return null;
+      const extrinsic = calibration.parent_to_camera;
+      const rotated = rotateCameraVector(extrinsic.rotation_xyzw, point);
+      const t = extrinsic.translation_m || [0, 0, 0];
+      const x = rotated[0] + Number(t[0] || 0), y = rotated[1] + Number(t[1] || 0), z = rotated[2] + Number(t[2] || 0);
+      if (!(z > 0)) return null;
+      const k = calibration.intrinsics.distortion || [], r2 = (x / z) ** 2 + (y / z) ** 2;
+      const radial = 1 + Number(k[0] || 0) * r2 + Number(k[1] || 0) * r2 * r2 + Number(k[4] || 0) * r2 * r2 * r2;
+      const xd = (x / z) * radial + 2 * Number(k[2] || 0) * x * y / (z * z) + Number(k[3] || 0) * (r2 + 2 * (x / z) ** 2);
+      const yd = (y / z) * radial + Number(k[2] || 0) * (r2 + 2 * (y / z) ** 2) + 2 * Number(k[3] || 0) * x * y / (z * z);
+      const u = Number(calibration.intrinsics.fx) * xd + Number(calibration.intrinsics.cx), v = Number(calibration.intrinsics.fy) * yd + Number(calibration.intrinsics.cy);
+      return u >= 0 && v >= 0 && u < calibration.intrinsics.width && v < calibration.intrinsics.height ? {u, v, depth:z} : null;
+    }
+    function drawCameraOverlay() {
+      const overlay = document.querySelector('#cameraOverlay');
+      const feed = document.querySelector('#cameraFeed');
+      if (!overlay || !feed) return;
+      const width = Number(cameraCalibration?.intrinsics?.width || feed.naturalWidth || 1280), height = Number(cameraCalibration?.intrinsics?.height || feed.naturalHeight || 720);
+      if (overlay.width !== width || overlay.height !== height) { overlay.width = width; overlay.height = height; }
+      const target = overlay.getContext('2d'); target.clearRect(0, 0, width, height);
+      if (!cameraProjectionEnabled || !cameraCalibration?.calibrated || !lastScan) return;
+      const points = [], max = Number(lastScan.range_max || 8), angle = (Number(latestServoPulse) - 1500) / 1000 * Math.PI / 2;
+      (lastScan.ranges || []).forEach((range, index) => {
+        const distance = Number(range); if (!Number.isFinite(distance) || distance <= Number(lastScan.range_min || 0) || distance >= max || index % 2) return;
+        const scanAngle = Number(lastScan.angle_min || 0) + index * Number(lastScan.angle_increment || 0);
+        const x = distance * Math.cos(scanAngle), y = distance * Math.sin(scanAngle);
+        const point = [Math.cos(angle) * x, y, Math.sin(angle) * x], projected = projectCameraPoint(point);
+        if (projected) points.push({...projected, distance});
+      });
+      points.forEach(point => { const shade = Math.max(0, Math.min(1, point.distance / max)); target.fillStyle = `hsl(${12 + (1 - shade) * 42} 92% 62%)`; target.beginPath(); target.arc(point.u, point.v, 3, 0, Math.PI * 2); target.fill(); });
+    }
+    async function refreshCameraCalibration() {
+      try {
+        const response = await fetch(`${cameraBaseUrl()}/calibration`, {cache:'no-store'});
+        cameraCalibration = response.ok ? await response.json() : null;
+      } catch (_) { cameraCalibration = null; }
+      const toggle = document.querySelector('#cameraProjectionOverlay');
+      if (toggle) { toggle.disabled = !cameraCalibration?.calibrated; toggle.checked = Boolean(cameraProjectionEnabled && cameraCalibration?.calibrated); }
+      drawCameraOverlay();
+    }
+    function drawCloud() {
+      const w = cloudCanvas.width, h = cloudCanvas.height;
+      cloudCtx.fillStyle = '#05070a'; cloudCtx.fillRect(0, 0, w, h);
+      cloudCtx.strokeStyle = '#182131'; cloudCtx.lineWidth = 1;
+      for (let x = 0; x < w; x += 80) { cloudCtx.beginPath(); cloudCtx.moveTo(x, 0); cloudCtx.lineTo(x, h); cloudCtx.stroke(); }
+      for (let y = 0; y < h; y += 80) { cloudCtx.beginPath(); cloudCtx.moveTo(0, y); cloudCtx.lineTo(w, y); cloudCtx.stroke(); }
+      if (!cloudPoints.length) { cloudCtx.fillStyle = '#9fb1ca'; cloudCtx.font = '18px system-ui'; cloudCtx.textAlign = 'center'; cloudCtx.fillText('No 3D cloud yet', w / 2, h / 2); cloudCtx.font = '13px system-ui'; cloudCtx.fillText('Start a stationary sweep or open a saved PLY', w / 2, h / 2 + 26); cloudCtx.textAlign = 'start'; return; }
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      cloudPoints.forEach(([x, y, z]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); });
+      const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2, centerZ = (minZ + maxZ) / 2;
+      const extent = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1);
+      const scale = Math.min(w, h) * .78 * cloudZoom / extent;
+      const yawCos = Math.cos(cloudYaw), yawSin = Math.sin(cloudYaw), pitchCos = Math.cos(cloudPitch), pitchSin = Math.sin(cloudPitch);
+      const basis = orientationBasis() || {front:axisVectors['+z'], up:axisVectors['+y'], right:axisVectors['+x']};
+      const projectPoint = point => {
+        const relative = [point[0] - centerX, point[1] - centerY, point[2] - centerZ];
+        const baseX = dot(relative, basis.right), baseY = dot(relative, basis.up), baseZ = dot(relative, basis.front);
+        const rotatedX = yawCos * baseX + yawSin * baseZ, rotatedZ = -yawSin * baseX + yawCos * baseZ;
+        return {x: rotatedX, y: pitchCos * baseY - pitchSin * rotatedZ, depth: pitchSin * baseY + pitchCos * rotatedZ};
+      };
+      const projected = cloudPoints.map(point => ({...projectPoint(point), z: point[2]})).sort((a, b) => a.depth - b.depth);
+      const cx = w / 2, cy = h / 2;
+      projected.forEach(point => { const px = cx + point.x * scale, py = cy - point.y * scale; const shade = Math.max(0, Math.min(1, (point.z - minZ) / (maxZ - minZ || 1))); cloudCtx.fillStyle = `hsl(${28 + shade * 175} 85% ${52 + shade * 18}%)`; const radius = Math.max(1.2, Math.min(4, 1.4 + point.depth * scale * .002)); cloudCtx.fillRect(px - radius / 2, py - radius / 2, radius, radius); });
+      const trajectory = localizationTelemetry.pose?.valid ? (localizationTelemetry.trajectory || []) : [];
+      if (trajectory.length) {
+        cloudCtx.save();
+        cloudCtx.strokeStyle = '#f04a4a'; cloudCtx.lineWidth = 2; cloudCtx.beginPath();
+        trajectory.forEach((item, index) => { const projectedPose = projectPoint([Number(item.x_m || 0), Number(item.y_m || 0), 0]); const px = cx + projectedPose.x * scale, py = cy - projectedPose.y * scale; if (index) cloudCtx.lineTo(px, py); else cloudCtx.moveTo(px, py); });
+        cloudCtx.stroke();
+        const current = localizationTelemetry.pose;
+        const marker = projectPoint([Number(current.x_m || 0), Number(current.y_m || 0), 0]);
+        const mx = cx + marker.x * scale, my = cy - marker.y * scale;
+        cloudCtx.fillStyle = '#f04a4a'; cloudCtx.beginPath(); cloudCtx.arc(mx, my, 5, 0, Math.PI * 2); cloudCtx.fill();
+        const heading = projectPoint([Number(current.x_m || 0) + Math.cos(Number(current.heading_rad || 0)) * .25, Number(current.y_m || 0) + Math.sin(Number(current.heading_rad || 0)) * .25, 0]);
+        cloudCtx.strokeStyle = '#fff0b0'; cloudCtx.beginPath(); cloudCtx.moveTo(mx, my); cloudCtx.lineTo(cx + heading.x * scale, cy - heading.y * scale); cloudCtx.stroke();
+        cloudCtx.fillStyle = '#f7cfcf'; cloudCtx.font = '12px system-ui'; cloudCtx.fillText('platform', mx + 9, my - 8); cloudCtx.restore();
+      }
+      cloudCtx.fillStyle = '#9fb1ca'; cloudCtx.font = '13px system-ui'; cloudCtx.fillText(`${cloudPoints.length.toLocaleString()} points`, 18, 26); cloudCtx.fillText(maxZ - minZ < .02 ? 'flat 2D slice · waiting for servo pose telemetry' : 'drag to orbit · scroll to zoom', 18, 46); drawAxisTriad(cloudCtx, 70, h - 70, 42, true, trajectory.length ? 'world frame' : 'laser frame', cloudYaw, cloudPitch, basis);
+    }
+    function resizeCanvas() {
+      const viewport = document.querySelector('#viewport');
+      const box = viewport.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const width = Math.max(1, Math.round(box.width * dpr)), height = Math.max(1, Math.round(box.height * dpr));
+      const miniBox = miniCanvas.getBoundingClientRect();
+      const miniWidth = Math.max(1, Math.round(miniBox.width * dpr)), miniHeight = Math.max(1, Math.round(miniBox.height * dpr));
+      let changed = false;
+      [canvas, scanCanvas, cloudCanvas].forEach(target => { if (target.width !== width || target.height !== height) { target.width = width; target.height = height; changed = true; } });
+      if (miniCanvas.width !== miniWidth || miniCanvas.height !== miniHeight) { miniCanvas.width = miniWidth; miniCanvas.height = miniHeight; changed = true; }
+      if (!changed) return;
+      if (mapImage) fitMap(); else render();
+      if (lastScan) drawScan(lastScan, false); else { scanCtx.fillStyle = '#080c13'; scanCtx.fillRect(0, 0, scanCanvas.width, scanCanvas.height); }
+      drawCloud(); if (mapImage) drawMiniMap(); else if (lastScan) miniCtx.drawImage(scanCanvas, 0, 0, miniCanvas.width, miniCanvas.height); else drawMiniMap();
+    }
+    function render() {
+      ctx.fillStyle = '#05070a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#182131'; ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+      if (mapImage) { ctx.save(); ctx.translate(view.x, view.y); ctx.scale(view.scale, view.scale); ctx.imageSmoothingEnabled = false; ctx.drawImage(mapImage, 0, 0); ctx.restore(); drawMapOverlay(); }
+      else { ctx.fillStyle = '#9fb1ca'; ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.fillText(projectMode === 'sweep' ? 'SLAM is paused during a stationary sweep' : 'No SLAM map yet', canvas.width / 2, canvas.height / 2 - 8); ctx.font = '13px system-ui'; ctx.fillText(projectMode === 'sweep' ? 'Use 3D cloud for this sweep, or stop and start a map scan' : 'Start a map or open a saved PGM from Workspace', canvas.width / 2, canvas.height / 2 + 20); ctx.textAlign = 'start'; drawAxisTriad(ctx, 70, canvas.height - 70, 36, false, 'map frame'); }
+    }
+    function drawAxisTriad(target, originX, originY, size, includeZ, label, yaw = 0, pitch = 0, basis = null) {
+      const yawCos = Math.cos(yaw), yawSin = Math.sin(yaw), pitchCos = Math.cos(pitch), pitchSin = Math.sin(pitch);
+      const project = (x, y, z) => { const vector = [x, y, z]; const baseX = basis ? dot(vector, basis.right) : x, baseY = basis ? dot(vector, basis.up) : y, baseZ = basis ? dot(vector, basis.front) : z; const rotatedX = yawCos * baseX + yawSin * baseZ, rotatedZ = -yawSin * baseX + yawCos * baseZ; return {dx: rotatedX * size, dy: -(pitchCos * baseY - pitchSin * rotatedZ) * size}; };
+      const arrow = (dx, dy, color, text) => {
+        target.strokeStyle = color; target.fillStyle = color; target.lineWidth = 2; target.beginPath(); target.moveTo(originX, originY); target.lineTo(originX + dx, originY + dy); target.stroke();
+        const angle = Math.atan2(dy, dx); target.beginPath(); target.moveTo(originX + dx, originY + dy); target.lineTo(originX + dx - 8 * Math.cos(angle - .45), originY + dy - 8 * Math.sin(angle - .45)); target.lineTo(originX + dx - 8 * Math.cos(angle + .45), originY + dy - 8 * Math.sin(angle + .45)); target.closePath(); target.fill();
+        target.save(); target.translate(originX + dx, originY + dy); let textAngle = angle; if (textAngle > Math.PI / 2 || textAngle < -Math.PI / 2) textAngle += Math.PI; target.rotate(textAngle); target.font = '12px system-ui'; target.textAlign = 'left'; target.textBaseline = 'middle'; target.fillText(text, 9, 0); target.restore();
+      };
+      const x = project(1, 0, 0), y = project(0, 1, 0), z = project(0, 0, 1);
+      arrow(x.dx, x.dy, '#f1a45b', 'X'); arrow(y.dx, y.dy, '#9fe3b1', 'Y'); if (includeZ) arrow(z.dx, z.dy, '#b7a5f4', 'Z');
+      const frameAngle = Math.atan2(x.dy, x.dx); target.save(); target.translate(originX, originY + 24); let labelAngle = frameAngle; if (labelAngle > Math.PI / 2 || labelAngle < -Math.PI / 2) labelAngle += Math.PI; target.rotate(labelAngle); target.fillStyle = '#9fb1ca'; target.font = '12px system-ui'; target.textAlign = 'left'; target.textBaseline = 'middle'; target.fillText(label, 0, 0); target.restore();
+    }
+    function drawMapOverlay() { if (!mapImage) return; if (mapMeta) { const bar = Math.min(canvas.width * .25, (1 / mapMeta.resolution) * view.scale); ctx.fillStyle = '#e9eef7'; ctx.fillRect(24, canvas.height - 28, bar, 4); ctx.font = '12px system-ui'; ctx.fillText(`${(bar / view.scale * mapMeta.resolution).toFixed(1)} m`, 24, canvas.height - 34); ctx.fillStyle = '#f1a45b'; ctx.beginPath(); ctx.arc(view.x, view.y + mapImage.height * view.scale, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#9fb1ca'; ctx.fillText('map origin', view.x + 10, view.y + mapImage.height * view.scale + 4); drawAxisTriad(ctx, view.x, view.y + mapImage.height * view.scale, 36, false, 'map frame'); } drawAxisTriad(ctx, 70, canvas.height - 70, 36, false, 'map frame'); }
+    function fitMap() { if (!mapImage) return; view.scale = Math.min(canvas.width / mapImage.width, canvas.height / mapImage.height) * 0.9; view.x = (canvas.width - mapImage.width * view.scale) / 2; view.y = (canvas.height - mapImage.height * view.scale) / 2; render(); }
+    function drawMap(msg) {
+      const w = msg.info.width, h = msg.info.height;
+      const image = document.createElement('canvas'); image.width = w; image.height = h;
+      const imageCtx = image.getContext('2d'); const pixels = imageCtx.createImageData(w, h);
+      let occupied = 0, free = 0, unknownCells = 0;
+      msg.data.forEach((v, i) => { const x = i % w, y = h - 1 - Math.floor(i / w), p = (y * w + x) * 4; const value = Number(v); const unknown = value < 0 || value === 254 || value === 255; if (unknown) unknownCells++; else if (value >= 65 && value <= 100) occupied++; else free++; const rgb = unknown ? [39,50,71] : value > 100 ? [220,231,245] : value >= 65 ? [241,164,91] : [220,231,245]; pixels.data[p] = rgb[0]; pixels.data[p+1] = rgb[1]; pixels.data[p+2] = rgb[2]; pixels.data[p+3] = 255; });
+      imageCtx.putImageData(pixels, 0, 0); const previousSize = mapImage ? [mapImage.width, mapImage.height] : null; mapImage = image; mapMeta = msg.info; const sizeChanged = !previousSize || previousSize[0] !== width || previousSize[1] !== height; if (sizeChanged) fitMap(); else render(); if (viewport.dataset.view === 'live') drawMiniMap();
+      document.querySelector('#mapState').textContent = `${w}×${h} @ ${msg.info.resolution.toFixed(3)} m · ${occupied} occupied · ${free} free · ${unknownCells} unknown`;
+    }
+    function scheduleMap(msg) { pendingMap = msg; if (!framePending) { framePending = true; requestAnimationFrame(() => { const next = pendingMap; pendingMap = null; framePending = false; drawMap(next); }); } }
+    function updateLocalizationCard() {
+      const pose = localizationTelemetry.pose || {};
+      const trajectory = localizationTelemetry.trajectory || [];
+      const poseState = document.querySelector('#platformPoseState');
+      const trajectoryState = document.querySelector('#platformTrajectoryState');
+      const summary = document.querySelector('#platformPoseSummary');
+      if (trajectoryState) trajectoryState.textContent = `${trajectory.length} pose${trajectory.length === 1 ? '' : 's'}`;
+      if (!poseState || !summary) return;
+      if (!pose.valid || pose.stale) {
+        poseState.textContent = pose.stale ? 'stale' : 'unavailable';
+        summary.textContent = `Localization unavailable · source ${pose.source || localizationTelemetry.source || 'none'}${localizationTelemetry.error ? ` · ${localizationTelemetry.error}` : ''}`;
+        return;
+      }
+      const simulated = pose.simulated ? ' · simulated' : '';
+      poseState.textContent = `${Number(pose.x_m || 0).toFixed(2)}, ${Number(pose.y_m || 0).toFixed(2)} m`;
+      summary.textContent = `${pose.source || 'pose'} · heading ${Number(pose.heading_deg ?? (Number(pose.heading_rad || 0) * 180 / Math.PI)).toFixed(1)}° · ${pose.state || 'unknown'} · confidence ${(Number(pose.confidence || 0) * 100).toFixed(0)}%${simulated}`;
+    }
+    function handleLocalizationMessage(message) {
+      try {
+        const value = JSON.parse(message.data || '{}');
+        localizationTelemetry = {...localizationTelemetry, ...value, pose: value.pose || localizationTelemetry.pose, trajectory: value.trajectory || localizationTelemetry.trajectory};
+        updateLocalizationCard();
+        if (viewport.dataset.view === 'cloud') drawCloud();
+      } catch (_) {}
+    }
+    function handleTrajectoryMessage(message) {
+      const poses = message.poses || [];
+      localizationTelemetry.trajectory = poses.map(item => {
+        const q = item.pose?.orientation || {};
+        return {timestamp_s: Number(item.header?.stamp?.sec || 0) + Number(item.header?.stamp?.nanosec || 0) / 1e9,
+                x_m: Number(item.pose?.position?.x || 0), y_m: Number(item.pose?.position?.y || 0),
+                heading_rad: Math.atan2(2 * (Number(q.w || 1) * Number(q.z || 0) + Number(q.x || 0) * Number(q.y || 0)), 1 - 2 * (Number(q.y || 0) ** 2 + Number(q.z || 0) ** 2))};
+      });
+      updateLocalizationCard();
+      if (viewport.dataset.view === 'cloud') drawCloud();
+    }
+    const imuTelemetry = {};
+    function quaternionAngle(a, b) {
+      if (!a || !b) return null;
+      const dot = Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w);
+      return 2 * Math.atan2(Math.sqrt(Math.max(0, 1 - Math.min(1, dot * dot))), Math.min(1, dot)) * 180 / Math.PI;
+    }
+    function updateImuCard() {
+      const carriage = imuTelemetry.carriage || imuTelemetry.carriage_imu;
+      const base = imuTelemetry.base || imuTelemetry.base_imu;
+      const age = sample => sample ? `${Math.max(0, Math.round((performance.now() - sample.receivedAt) / 1000))}s · ${sample.frame_id || 'IMU'}` : 'not reporting';
+      document.querySelector('#carriageImuState').textContent = carriage ? age(carriage) : 'not reporting';
+      document.querySelector('#baseImuState').textContent = base ? age(base) : 'not reporting';
+      const relative = quaternionAngle(base?.orientation, carriage?.orientation);
+      document.querySelector('#relativeImuAngle').textContent = relative == null ? '—' : `${relative.toFixed(1)}° relative`;
+      if (carriage?.orientation) {
+        const q = carriage.orientation;
+        document.querySelector('#imuPoseSummary').textContent = `Carriage quaternion ${q.x.toFixed(3)}, ${q.y.toFixed(3)}, ${q.z.toFixed(3)}, ${q.w.toFixed(3)} · ${carriage.ageMs == null ? 'live' : `age ${carriage.ageMs.toFixed(0)} ms`}`;
+      }
+    }
+    function handleImuMessage(message) {
+      const frame = String(message.header?.frame_id || 'carriage_imu_link');
+      const sensor = frame.replace(/_imu_link$/, '') || 'carriage';
+      imuTelemetry[sensor] = {...message, receivedAt: performance.now()};
+      updateImuCard();
+    }
+    function handleImuHealth(message) {
+      try {
+        const health = JSON.parse(message.data || '{}');
+        Object.entries(health).forEach(([sensor, value]) => { imuTelemetry[sensor] = {...imuTelemetry[sensor], ...value, ageMs: Number(value.age_ms), receivedAt: performance.now() - Number(value.age_ms || 0)}; });
+        updateImuCard();
+      } catch (_) {}
+    }
+    function subscribe(topic, type, throttle_rate = 0) { socket.send(JSON.stringify({op: 'subscribe', topic, type, throttle_rate, queue_length: 1})); }
+    function publish(topic, type, msg) { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({op: 'publish', topic, type, msg})); }
+    function resetLiveView(mode = 'slam') { pendingMap = null; lastScan = null; cloudPoints = []; cloudSession = ''; scans = 0; latestScanAt = 0; document.querySelector('#scanCount').textContent = '0'; document.querySelector('#cloudCount').textContent = '0'; document.querySelector('#frame').textContent = '—'; document.querySelector('#frameMirror').textContent = '—'; document.querySelector('#scanAge').textContent = 'waiting'; document.querySelector('#mapState').textContent = mapImage ? 'previous map · awaiting updates' : 'waiting for new map'; setView(mode); scanCtx.fillStyle = '#080c13'; scanCtx.fillRect(0, 0, scanCanvas.width, scanCanvas.height); drawMiniMap(); }
+    function setViewportLoading(message = 'Loading visualization…', active = true) {
+      const overlay = document.querySelector('#viewportLoading');
+      const label = document.querySelector('#viewportLoadingText');
+      if (label) label.textContent = message;
+      if (overlay) overlay.hidden = !active;
+      viewport.classList.toggle('is-loading', active);
+    }
+    function setRecordingsLoading(message = 'Loading recordings…') {
+      const box = document.querySelector('#recordings');
+      setRecordingStatus('');
+      box.replaceChildren(); box.setAttribute('aria-busy', 'true');
+      const row = document.createElement('div'); row.className = 'loading-message';
+      const spinner = document.createElement('span'); spinner.className = 'loading-spinner small'; spinner.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span'); label.textContent = message; row.append(spinner, label); box.append(row);
+    }
+    function setRecordingStatus(text = '', tone = '') {
+      const status = document.querySelector('#recordingStatus');
+      if (!status) return;
+      status.textContent = text;
+      status.hidden = !text;
+      status.classList.toggle('error', tone === 'error');
+      status.classList.toggle('success', tone === 'success');
+    }
+    function showRecordingError(text) { setRecordingStatus(text, 'error'); const local = document.querySelector('#offlineFileStatus'); if (local) local.textContent = text; document.querySelector('#recordings')?.setAttribute('aria-busy', 'false'); }
+    function showRecordingSuccess(text) { setRecordingStatus(text, 'success'); const local = document.querySelector('#offlineFileStatus'); if (local) local.textContent = text; document.querySelector('#recordings')?.setAttribute('aria-busy', 'false'); }
+    function filePurpose(file) {
+      if (file.folder) return 'Recording folder containing the saved project artifacts.';
+      const purposes = {
+        map: 'Occupancy grid used by the SLAM map view.',
+        metadata: 'Map resolution and origin metadata.',
+        posegraph: 'Serialized SLAM state for continuing or replaying a scan.',
+        data: 'Serialized pose-graph data for replay or continuation.',
+        cloud: 'PLY point cloud captured during a stationary servo sweep.',
+        'cloud-metadata': 'Metadata describing the saved 3D point cloud.',
+        'live-cloud': 'Live provisional point-cloud snapshot from an active sweep.',
+        bag: 'Saved LiDAR/SLAM history folder for offline replay.',
+        recording: 'Raw LiDAR/SLAM history recording (MCAP) for offline replay.'
+      };
+      return purposes[file.kind] || 'Project artifact available for download and inspection.';
+    }
+    async function loadPgm(url, label) {
+      setViewportLoading(`Loading map ${label}…`);
+      try {
+        const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer()); let cursor = 0;
+        const token = () => { while (cursor < bytes.length && [10,13,32,9].includes(bytes[cursor])) cursor++; if (bytes[cursor] === 35) { while (cursor < bytes.length && bytes[cursor++] !== 10) {} return token(); } const start = cursor; while (cursor < bytes.length && ![10,13,32,9].includes(bytes[cursor])) cursor++; return new TextDecoder().decode(bytes.slice(start, cursor)); };
+        if (token() !== 'P5') throw new Error('unsupported map format');
+        const width = Number(token()), height = Number(token()), max = Number(token()); while (cursor < bytes.length && [10,13,32,9].includes(bytes[cursor])) cursor++;
+        const image = document.createElement('canvas'); image.width = width; image.height = height; const imageCtx = image.getContext('2d'); const pixels = imageCtx.createImageData(width, height);
+        for (let i = 0; i < width * height; i++) { const c = Math.round(bytes[cursor + i] * 255 / max); pixels.data[i*4] = c; pixels.data[i*4+1] = c; pixels.data[i*4+2] = c; pixels.data[i*4+3] = 255; }
+        imageCtx.putImageData(pixels, 0, 0); mapImage = image; mapMeta = null; fitMap(); setView('slam'); document.querySelector('#mapState').textContent = `recording: ${label} (${width}×${height})`;
+      } finally { setViewportLoading('', false); }
+    }
+    async function loadCloudJson(url, options = {}) {
+      const label = options.label || 'LiDAR snapshot';
+      const focus = Boolean(options.focus);
+      if (focus) setViewportLoading(`Loading LiDAR history ${label}…`);
+      try {
+        const requestUrl = /^https?:/i.test(url) ? `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}` : url;
+        const response = await fetch(requestUrl, {cache: 'no-store'});
+        if (!response.ok) throw new Error(`server returned HTTP ${response.status}`);
+        const data = await response.json();
+        const points = Array.isArray(data.points) ? data.points : [];
+        if (focus && !points.length) throw new Error('this LiDAR snapshot contains no points');
+        cloudPoints = points;
+        document.querySelector('#cloudCount').textContent = cloudPoints.length.toLocaleString();
+        drawCloud();
+        if (focus) {
+          document.querySelector('#mapState').textContent = `LiDAR history: ${label}`;
+          setView('cloud');
+          viewport.scrollIntoView({behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start'});
+          showRecordingSuccess(`Loaded ${points.length.toLocaleString()} LiDAR points from ${label}. This is the saved snapshot; the raw MCAP history remains available below.`);
+        }
+      } finally { if (focus) setViewportLoading('', false); }
+    }
+    async function loadPly(url, label) {
+      setViewportLoading(`Loading 3D cloud ${label}…`);
+      try {
+        const response = await fetch(url, {cache: 'no-store'});
+        if (!response.ok) throw new Error(`server returned HTTP ${response.status}`);
+        const text = await response.text();
+        const lines = text.split(/\r?\n/); const end = lines.indexOf('end_header');
+        if (end < 0) throw new Error('PLY header not found');
+        const vertexLine = lines.find(line => line.startsWith('element vertex '));
+        const count = vertexLine ? Number(vertexLine.split(/\s+/)[2]) : lines.length - end - 1;
+        if (!Number.isFinite(count) || count < 1) throw new Error('this recording contains no point vertices');
+        const stride = Math.max(1, Math.ceil(count / 30000)); const points = [];
+        for (let index = 0, vertex = 0; index < count && end + 1 + index < lines.length; index++, vertex++) { if (vertex % stride) continue; const values = lines[end + 1 + index].trim().split(/\s+/).map(Number); if (values.length >= 3 && values.slice(0, 3).every(Number.isFinite)) points.push(values.slice(0, 3)); }
+        if (!points.length) throw new Error('no readable XYZ points were found in this recording');
+        cloudPoints = points;
+        document.querySelector('#cloudCount').textContent = points.length.toLocaleString();
+        document.querySelector('#mapState').textContent = `3D cloud: ${label}`;
+        setView('cloud');
+        viewport.scrollIntoView({behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start'});
+        showRecordingSuccess(`Loaded ${points.length.toLocaleString()} points from ${label}. Drag the 3D view to orbit; use the wheel to zoom.`);
+      } finally { setViewportLoading('', false); }
+    }
+    async function refreshLiveCloud(session, url = '') { if (!session) return; try { const base = document.querySelector('#artifacts').value.replace(/\/$/, ''); await loadCloudJson(url ? `${base}${url}` : `${base}/maps/${session}-live.json`); } catch (_) {} }
+    function updateCloudPolling(session, active, url = '') {
+      if (session && session !== cloudSession) { clearInterval(cloudPollTimer); cloudSession = session; refreshLiveCloud(session, url); }
+      if (active && !cloudPollTimer) cloudPollTimer = setInterval(() => refreshLiveCloud(cloudSession, url), 750);
+      if (!active && cloudPollTimer) { clearInterval(cloudPollTimer); cloudPollTimer = null; refreshLiveCloud(cloudSession, url); }
+    }
+    function formatBytes(bytes) { if (!Number.isFinite(bytes) || bytes < 1) return ''; const units = ['B', 'KB', 'MB', 'GB']; let value = bytes, index = 0; while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; } return `${value.toFixed(index ? 1 : 0)} ${units[index]}`; }
+    function addFileAction(row, file, base) {
+      if (file.folder) { const folderLabel = document.createElement('small'); folderLabel.textContent = 'recording folder'; folderLabel.className = 'file-size'; row.append(folderLabel); return; }
+      if (file.kind === 'map') { const open = document.createElement('button'); open.textContent = 'Open SLAM'; open.onclick = async () => { open.disabled = true; open.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'loading-spinner small'; spinner.setAttribute('aria-hidden', 'true'); open.append(spinner, document.createTextNode(' Loading')); try { await loadPgm(`${base}${file.url}`, file.name); viewport.scrollIntoView({behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start'}); showRecordingSuccess(`Loaded SLAM occupancy map ${file.name}. The session’s pose graph and LiDAR history remain available in this folder.`); } catch (error) { showRecordingError(`Could not load ${file.name}: ${error.message}`); } finally { open.disabled = false; open.textContent = 'Open SLAM'; } }; row.append(open); }
+      if (file.kind === 'cloud') { const viewCloud = document.createElement('button'); viewCloud.textContent = 'View 3D'; viewCloud.onclick = async () => { viewCloud.disabled = true; viewCloud.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'loading-spinner small'; spinner.setAttribute('aria-hidden', 'true'); viewCloud.append(spinner, document.createTextNode(' Loading')); try { await loadPly(`${base}${file.url}`, file.name); } catch (error) { showRecordingError(`Could not load ${file.name}: ${error.message}`); } finally { viewCloud.disabled = false; viewCloud.textContent = 'View 3D'; } }; row.append(viewCloud); }
+      if (file.kind === 'live-cloud') { const viewLidar = document.createElement('button'); viewLidar.textContent = 'View LiDAR'; viewLidar.onclick = async () => { viewLidar.disabled = true; viewLidar.replaceChildren(); const spinner = document.createElement('span'); spinner.className = 'loading-spinner small'; spinner.setAttribute('aria-hidden', 'true'); viewLidar.append(spinner, document.createTextNode(' Loading')); try { await loadCloudJson(`${base}${file.url}`, {label: file.name, focus: true}); } catch (error) { showRecordingError(`Could not load ${file.name}: ${error.message}`); } finally { viewLidar.disabled = false; viewLidar.textContent = 'View LiDAR'; } }; row.append(viewLidar); }
+      const download = document.createElement('a'); download.href = `${base}${file.url}`; download.textContent = 'Download'; download.download = ''; download.target = '_blank'; row.append(download);
+    }
+    function renderFileBrowser(sessions, base) {
+      const box = document.querySelector('#recordings'); setRecordingStatus(''); box.replaceChildren();
+      if (!sessions.length) { box.textContent = 'No saved recordings.'; return; }
+      const browser = document.createElement('div'); browser.className = 'file-browser';
+      sessions.forEach((item, index) => {
+        const folder = document.createElement('details'); folder.className = 'file-folder'; folder.open = index === 0;
+        const summary = document.createElement('summary'); const title = document.createElement('span'); title.className = 'file-folder-title'; title.textContent = `📁 ${item.name}`; const count = document.createElement('small'); count.textContent = `${(item.files || []).length} files`; const location = document.createElement('small'); location.className = 'file-location'; location.textContent = item.storageRoot ? `saved under ${item.storageRoot}` : 'saved on Pi'; summary.append(title, count, location); folder.append(summary);
+        const files = item.files || [];
+        const capabilities = document.createElement('div'); capabilities.className = 'recording-capabilities';
+        const addCapability = (label, tone) => { const badge = document.createElement('span'); badge.className = `recording-badge ${tone}`; badge.textContent = label; capabilities.append(badge); };
+        if (files.some(file => file.kind === 'map')) addCapability('SLAM map', 'slam');
+        if (files.some(file => ['posegraph', 'data'].includes(file.kind))) addCapability('SLAM state', 'slam');
+        if (files.some(file => ['bag', 'recording'].includes(file.kind))) addCapability('LiDAR / SLAM history', 'history');
+        if (files.some(file => file.kind === 'live-cloud')) addCapability('LiDAR snapshot', 'cloud');
+        if (files.some(file => file.kind === 'cloud')) addCapability('3D cloud', 'cloud');
+        if (capabilities.childElementCount) folder.append(capabilities);
+        if (!files.length) { const empty = document.createElement('div'); empty.className = 'file-row'; empty.textContent = 'No files reported'; folder.append(empty); }
+        files.forEach(file => { const row = document.createElement('div'); row.className = 'file-row'; const nameWrap = document.createElement('span'); nameWrap.className = 'file-name-wrap'; const name = document.createElement('span'); name.className = 'file-name'; name.textContent = `${file.folder ? '📦' : '📄'} ${file.name}`; const purpose = document.createElement('small'); purpose.className = 'file-purpose'; purpose.textContent = filePurpose(file); nameWrap.append(name, purpose); row.append(nameWrap); const size = document.createElement('span'); size.className = 'file-size'; size.textContent = formatBytes(file.size); row.append(size); addFileAction(row, file, base); folder.append(row); });
+        browser.append(folder);
+      });
+      box.append(browser);
+    }
+    function renderFilteredRecordings() {
+      const filtered = recordingsData.filter(item => { const files = item.files || []; if (recordingsFilter === 'maps') return files.some(file => file.kind === 'map'); if (recordingsFilter === 'clouds') return files.some(file => ['cloud', 'cloud-metadata', 'live-cloud'].includes(file.kind)); if (recordingsFilter === 'history') return files.some(file => ['bag', 'recording', 'posegraph', 'data'].includes(file.kind)); if (recordingsFilter === 'bags') return files.some(file => file.kind === 'bag' || file.kind === 'recording'); return true; });
+      renderFileBrowser(filtered, recordingsBase);
+    }
+    async function refreshRecordings() {
+      const box = document.querySelector('#recordings'); setRecordingsLoading();
+      try { const base = document.querySelector('#artifacts').value.replace(/\/$/, ''); const data = await (await fetch(`${base}/sessions`, {cache: 'no-store'})).json();
+        recordingsData = data.sessions; recordingsBase = base; box.setAttribute('aria-busy', 'false'); renderFilteredRecordings();
+      } catch (_) { showRecordingError('Recordings unavailable — check the SSH tunnel and artifact port.'); }
+    }
+    function cameraBaseUrl() { return document.querySelector('#cameraUrl').value.replace(/\/$/, ''); }
+    function setCameraRecordStatus(value = {}) {
+      const statusText = document.querySelector('#cameraRecordStatus');
+      if (!statusText) return;
+      if (value.recording) {
+        statusText.textContent = `Camera recording · ${value.session || 'session'} · every ${value.interval_s || '?'} s · ${value.frames || 0} frame${value.frames === 1 ? '' : 's'} · ${value.root || 'Pi camera root'}`;
+      } else if (value.error) {
+        statusText.textContent = `Camera recording unavailable: ${value.error}`;
+      } else {
+        statusText.textContent = value.root ? `Camera recording is off · root ${value.root}` : 'Camera recording is off.';
+      }
+    }
+    async function cameraRecordRequest(path, session, interval) {
+      try {
+        const query = new URLSearchParams();
+        if (session) query.set('session', session);
+        if (interval) query.set('interval', interval);
+        const suffix = query.toString() ? `?${query}` : '';
+        const response = await fetch(`${cameraBaseUrl()}${path}${suffix}`, {cache: 'no-store'});
+        const value = await response.json();
+        setCameraRecordStatus(value);
+        if (!response.ok) throw new Error(value.error || 'camera service unavailable');
+        return value;
+      } catch (error) {
+        setCameraRecordStatus({error: error.message});
+        return null;
+      }
+    }
+    function startCameraRecording(session) {
+      const enabled = document.querySelector('#cameraRecordDuringScan')?.checked;
+      if (!enabled) return Promise.resolve(null);
+      const interval = document.querySelector('#cameraRecordInterval')?.value || '5';
+      return cameraRecordRequest('/record/start', session, interval);
+    }
+    function stopCameraRecording() { return cameraRecordRequest('/record/stop'); }
+    async function refreshCameraStatus() {
+      try {
+        const response = await fetch(`${cameraBaseUrl()}/status`, {cache: 'no-store'});
+        const value = await response.json();
+        const state = document.querySelector('#cameraState');
+        state.textContent = value.available ? `live · ${value.width}×${value.height} · ${value.rate_hz} Hz` : (value.message || 'optional / offline');
+        document.querySelector('#cameraMotionState').textContent = value.available ? `Features: ${value.features || 0} · ${value.motion_state || 'tracking disabled'} · confidence ${(Number(value.motion_confidence || 0) * 100).toFixed(0)}%` : 'Camera feature tracking is unavailable.';
+        setCameraRecordStatus(value.recording || {});
+        const resolution = document.querySelector('#cameraResolution');
+        const rate = document.querySelector('#cameraRate');
+        if (resolution && value.width && value.height) resolution.value = `${value.width}x${value.height}`;
+        if (rate && value.rate_hz) rate.value = String(value.rate_hz);
+        const configStatus = document.querySelector('#cameraConfigStatus');
+        if (configStatus && value.width && value.height && value.rate_hz) configStatus.textContent = `Current: ${value.width}×${value.height} at ${value.rate_hz} Hz.`;
+        const featureTracking = document.querySelector('#cameraFeatureTracking');
+        if (featureTracking && typeof value.feature_tracking === 'boolean') featureTracking.checked = value.feature_tracking;
+        const calibration = value.calibration || {};
+        const calibrationStatus = document.querySelector('#cameraCalibrationStatus');
+        if (calibrationStatus) calibrationStatus.textContent = calibration.calibrated ? `Projection ready · ${calibration.parent_frame || 'base_link'} → ${calibration.camera_frame || 'front_camera_link'} · ±${Number(calibration.sync_tolerance_ms || 100).toFixed(0)} ms` : `Projection waiting for checkerboard intrinsics/extrinsics · expected ${calibration.path || 'camera calibration JSON'}`;
+        const syncStatus = document.querySelector('#cameraSyncStatus');
+        if (syncStatus) syncStatus.textContent = value.available ? `Frame ${value.sequence || value.frames || 0} · age ${value.age_ms == null ? '—' : `${Number(value.age_ms).toFixed(0)} ms`} · association tolerance ${Number(calibration.sync_tolerance_ms || 100).toFixed(0)} ms` : 'No camera frame available for timestamp association.';
+        if (value.available) {
+          const feed = document.querySelector('#cameraFeed');
+          const wrap = document.querySelector('#cameraOverlayWrap');
+          if (wrap.hidden) { feed.src = `${cameraBaseUrl()}/stream`; wrap.hidden = false; }
+        }
+        drawCameraOverlay();
+      } catch (_) { document.querySelector('#cameraState').textContent = 'camera service unavailable'; }
+    }
+    async function configureCamera() {
+      const [width, height] = (document.querySelector('#cameraResolution').value || '1280x720').split('x');
+      const rate = document.querySelector('#cameraRate').value || '10';
+      const note = document.querySelector('#cameraConfigStatus');
+      note.textContent = 'Applying camera settings…';
+      try {
+      const featureTracking = document.querySelector('#cameraFeatureTracking')?.checked ? '1' : '0';
+      const response = await fetch(`${cameraBaseUrl()}/configure?width=${encodeURIComponent(width)}&height=${encodeURIComponent(height)}&rate=${encodeURIComponent(rate)}&feature_tracking=${featureTracking}`, {cache: 'no-store'});
+        const value = await response.json();
+        if (!response.ok) throw new Error(value.error || 'camera service unavailable');
+        note.textContent = `Current: ${value.width}×${value.height} at ${value.rate_hz} Hz.`;
+        const feed = document.querySelector('#cameraFeed');
+        if (!feed.hidden) feed.src = `${cameraBaseUrl()}/stream?refresh=${Date.now()}`;
+        await refreshCameraStatus();
+      } catch (error) {
+        note.textContent = `Camera settings unavailable: ${error.message}`;
+      }
+    }
+    function connectCameraFeed() {
+      const feed = document.querySelector('#cameraFeed');
+      feed.src = `${cameraBaseUrl()}/stream`;
+      document.querySelector('#cameraOverlayWrap').hidden = false;
+      clearInterval(cameraPollTimer);
+      refreshCameraStatus();
+      refreshCameraCalibration();
+      cameraPollTimer = setInterval(refreshCameraStatus, 2000);
+    }
+    document.querySelector('#connect').onclick = () => {
+      if (socket) socket.close();
+      status.textContent = 'Connecting…';
+      socket = new WebSocket(document.querySelector('#url').value);
+      socket.onopen = () => { status.textContent = 'Connected';
+        subscribe('/map', 'nav_msgs/OccupancyGrid', 250);
+        subscribe('/scan', 'sensor_msgs/LaserScan', 200);
+        subscribe('/project/status', 'std_msgs/String');
+        subscribe('/teensy/status', 'std_msgs/String');
+        subscribe('/teensy/servo_pulse', 'std_msgs/Float32', 100);
+        subscribe('/teensy/imu', 'sensor_msgs/Imu', 100);
+        subscribe('/teensy/imu_health', 'std_msgs/String', 250);
+        subscribe('/parallax/localization', 'std_msgs/String', 100);
+        subscribe('/parallax/trajectory', 'nav_msgs/Path', 250);
+        subscribe('/camera/status', 'std_msgs/String', 500);
+        subscribe('/camera/image/compressed', 'sensor_msgs/CompressedImage', 200);
+        connectCameraFeed();
+        document.querySelector('#startScan').disabled = false;
+        document.querySelector('#stopScan').disabled = true;
+        document.querySelector('#sweepSpeed').disabled = false;
+        document.querySelector('#sweepAnglePreset').disabled = false;
+        document.querySelector('#sweepAngleCustom').disabled = false;
+        document.querySelector('#stopSweep').disabled = true;
+        document.querySelector('#startSweep').disabled = !document.querySelector('#sweepArmed').checked;
+        document.querySelector('#recenterServo').disabled = !document.querySelector('#sweepArmed').checked;
+        refreshRecordings();
+      };
+      socket.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.topic === '/teensy/status') {
+          const detail = message.msg && message.msg.data ? String(message.msg.data) : '';
+          if (/error|failed|rejected|unavailable|unsupported/i.test(detail)) status.textContent = `Teensy: ${detail}`;
+        }
+        if (message.topic === '/teensy/servo_pulse') { latestServoPulse = Number(message.msg?.data || 1500); drawCameraOverlay(); }
+        if (message.topic === '/teensy/imu') handleImuMessage(message.msg);
+        if (message.topic === '/teensy/imu_health') handleImuHealth(message.msg);
+        if (message.topic === '/parallax/localization') handleLocalizationMessage(message.msg);
+        if (message.topic === '/parallax/trajectory') handleTrajectoryMessage(message.msg);
+        if (message.topic === '/camera/status') {
+          try {
+            const camera = JSON.parse(message.msg.data || '{}');
+            const state = document.querySelector('#cameraState');
+            state.textContent = camera.available ? `ready · ${camera.rate_hz || '?'} Hz` : (camera.message || 'optional / offline');
+          } catch (_) {}
+        }
+        if (message.topic === '/camera/image/compressed') {
+          const feed = document.querySelector('#cameraFeed');
+          if (message.msg?.data) { feed.src = `data:image/${message.msg.format || 'jpeg'};base64,${message.msg.data}`; document.querySelector('#cameraOverlayWrap').hidden = false; document.querySelector('#cameraState').textContent = 'live'; drawCameraOverlay(); }
+        }
+        if (message.topic === '/map') scheduleMap(message.msg);
+        if (message.topic === '/scan') { scans++; document.querySelector('#scanCount').textContent = scans; document.querySelector('#frame').textContent = message.msg.header.frame_id; document.querySelector('#frameMirror').textContent = message.msg.header.frame_id; drawScan(message.msg); }
+        if (message.topic === '/project/status') {
+          try {
+            const value = JSON.parse(message.msg.data);
+            if (value.mode) projectMode = value.mode;
+            if (value.state === 'starting') resetLiveView(value.mode === 'sweep' ? 'cloud' : 'slam');
+            const sweeping = value.mode === 'sweep' && value.state === 'sweeping';
+            const idle = value.state === 'idle';
+            // A blocked request has no child processes running. Keep the
+            // controls recoverable so a safety-gated sweep (or a rejected
+            // storage root) does not strand the UI until the backend restarts.
+            const recoverable = idle || value.state === 'blocked';
+            const active = !idle && value.state !== 'blocked';
+            const armed = document.querySelector('#sweepArmed').checked;
+            const connected = socket && socket.readyState === WebSocket.OPEN;
+            if (Number.isFinite(value.sweep_angle_deg)) setSweepAngleUi(value.sweep_angle_deg);
+            setStorageStatus(value);
+            const reason = value.message || value.blocked_reason || '';
+            status.textContent = `${value.state}${value.session ? `: ${value.session}` : ''}${sweeping ? ` (3D ${value.sweep_speed || 'normal'} · ${formatSweepSpeed(value.sweep_speed)})` : ''}${reason ? ` — ${reason}` : ''}`;
+            if (value.mode === 'sweep' && !mapImage) document.querySelector('#mapState').textContent = 'not active in sweep';
+            if (viewport.dataset.view === 'slam') setView('slam');
+            document.querySelector('#startScan').disabled = !recoverable || !connected;
+            document.querySelector('#stopScan').disabled = !active || !connected;
+            document.querySelector('#startSweep').disabled = !recoverable || !armed || !connected;
+            document.querySelector('#stopSweep').disabled = !sweeping || !connected;
+            document.querySelector('#recenterServo').disabled = !recoverable || !armed || !connected;
+            if (value.mode === 'sweep' && value.session) updateCloudPolling(value.session, sweeping, value.cloud_url || '');
+            if (Number.isFinite(value.cloud_points)) document.querySelector('#cloudCount').textContent = value.cloud_points.toLocaleString();
+          } catch (_) {}
+        }
+      };
+      socket.onerror = () => { status.textContent = 'Bridge error — check tunnel and ws:// URL'; };
+      socket.onclose = event => { status.textContent = `Disconnected (code ${event.code})`; clearInterval(cameraPollTimer); document.querySelector('#startScan').disabled = true; document.querySelector('#stopScan').disabled = true; document.querySelector('#sweepSpeed').disabled = true; document.querySelector('#sweepAnglePreset').disabled = true; document.querySelector('#sweepAngleCustom').disabled = true; document.querySelector('#startSweep').disabled = true; document.querySelector('#stopSweep').disabled = true; document.querySelector('#recenterServo').disabled = true; };
+    };
+    document.querySelector('#startScan').onclick = () => { const root = storageRootForStart(); if (!root) return; projectMode = 'mapping'; resetLiveView(); const session = sessionNameForStart('scan'); void startCameraRecording(session); publish('/project/command', 'std_msgs/String', { data: `START ${session} ${root}` }); status.textContent = `start sent: ${session} · ${root}`; };
+    document.querySelector('#stopScan').onclick = () => { void stopCameraRecording(); publish('/project/command', 'std_msgs/String', { data: 'STOP' }); status.textContent = 'stop sent'; };
+    document.querySelector('#sweepArmed').onchange = event => { const enabled = event.target.checked && socket && socket.readyState === WebSocket.OPEN; document.querySelector('#startSweep').disabled = !enabled; document.querySelector('#recenterServo').disabled = !enabled; };
+    document.querySelector('#sweepSpeed').onchange = event => { updateSweepSpeedLabels(); publish('/project/command', 'std_msgs/String', { data: `SWEEP_SPEED ${event.target.value}` }); };
+    document.querySelector('#sweepAnglePreset').onchange = event => { const angle = setSweepAngleUi(event.target.value); publish('/project/command', 'std_msgs/String', { data: `SWEEP_ANGLE ${angle}` }); };
+    document.querySelector('#sweepAngleCustom').onchange = event => { const angle = setSweepAngleUi(event.target.value); publish('/project/command', 'std_msgs/String', { data: `SWEEP_ANGLE ${angle}` }); };
+    document.querySelector('#startSweep').onclick = () => { const root = storageRootForStart(); if (!root) return; projectMode = 'sweep'; resetLiveView('cloud'); const speed = document.querySelector('#sweepSpeed').value, angle = selectedSweepAngle(), session = sessionNameForStart('sweep'); void startCameraRecording(session); publish('/project/command', 'std_msgs/String', { data: `START_SWEEP ${session} ${speed} ${angle} ${root}` }); document.querySelector('#startSweep').disabled = true; document.querySelector('#stopSweep').disabled = false; status.textContent = `sweep start sent: ${session} · ${root} (${speed}, ${formatSweepSpeed(speed)}, ±${angle}°)`; };
+    document.querySelector('#stopSweep').onclick = () => { void stopCameraRecording(); publish('/project/command', 'std_msgs/String', { data: 'STOP' }); document.querySelector('#stopSweep').disabled = true; status.textContent = 'sweep stop sent'; };
+    document.querySelector('#recenterServo').onclick = () => { publish('/project/command', 'std_msgs/String', { data: 'RECENTER' }); document.querySelector('#recenterServo').disabled = true; status.textContent = 'recentering servo'; };
+    document.querySelector('#resetLocalization').onclick = () => { publish('/parallax/localization_command', 'std_msgs/String', { data: 'RESET' }); localizationTelemetry = {pose:{valid:false}, trajectory:[]}; updateLocalizationCard(); if (viewport.dataset.view === 'cloud') drawCloud(); status.textContent = 'localization reset requested'; };
+    document.querySelector('#newSession').onclick = () => { makeTimestampSessionName('scan'); status.textContent = 'new date/time session name ready'; };
+    document.querySelectorAll('[data-panel]').forEach(button => { button.onclick = () => setPanel(button.dataset.panel); });
+    document.querySelector('#connectSettings').onclick = () => document.querySelector('#connect').click();
+    document.querySelector('#cameraConnect').onclick = connectCameraFeed;
+    document.querySelector('#cameraApply').onclick = configureCamera;
+    document.querySelector('#cameraFeed').addEventListener('load', drawCameraOverlay);
+    document.querySelector('#cameraProjectionOverlay').onchange = event => { cameraProjectionEnabled = event.target.checked; try { localStorage.setItem('parallax.cameraProjectionOverlay', cameraProjectionEnabled ? 'on' : 'off'); } catch (_) {} drawCameraOverlay(); };
+    document.querySelector('#cameraCapture').onclick = async () => { try { const session = encodeURIComponent(document.querySelector('#session').value || 'manual'); const response = await fetch(`${cameraBaseUrl()}/capture?session=${session}`); const value = await response.json(); status.textContent = value.saved ? `camera frame saved: ${value.path}` : `camera capture failed: ${value.error || 'unavailable'}`; } catch (_) { status.textContent = 'camera capture unavailable'; } };
+    document.querySelector('#cameraRecordDuringScan').onchange = event => { document.querySelector('#cameraRecordInterval').disabled = !event.target.checked; if (!event.target.checked) void stopCameraRecording(); };
+    document.querySelector('#cameraRecordInterval').disabled = !document.querySelector('#cameraRecordDuringScan').checked;
+    document.querySelector('#storageRoot').value = storageDraft || defaultStorageRoot;
+    document.querySelector('#storageRoot').oninput = event => { event.target.dataset.userEdited = 'true'; storageDraft = event.target.value; };
+    document.querySelector('#storageDefault').onclick = () => { storageDraft = defaultStorageRoot; const input = document.querySelector('#storageRoot'); input.value = defaultStorageRoot; input.dataset.userEdited = 'false'; try { localStorage.setItem('parallax.storageRoot', defaultStorageRoot); } catch (_) {} status.textContent = `default save root selected: ${defaultStorageRoot}`; };
+    document.querySelector('#speedUnit').value = speedDisplayUnit;
+    document.querySelector('#speedUnit').onchange = event => { speedDisplayUnit = event.target.value === 'rad/s' ? 'rad/s' : 'deg/sec'; try { localStorage.setItem('rplidar.speedUnit', speedDisplayUnit); } catch (_) {} updateSweepSpeedLabels(); };
+    document.querySelector('#orientationFront').onchange = event => setOrientation('front', event.target.value);
+    document.querySelector('#orientationUp').onchange = event => setOrientation('up', event.target.value);
+    document.querySelector('#orientationReset').onclick = resetOrientation;
+    document.querySelector('#decorativeMotion').onchange = event => { decorativeMotionEnabled = event.target.checked; try { localStorage.setItem('parallax.decorativeMotion', decorativeMotionEnabled ? 'on' : 'off'); } catch (_) {} applyDecorativeMotion(); };
+    document.querySelector('#zoomIn').onclick = () => { view.scale *= 1.25; render(); };
+    document.querySelector('#zoomOut').onclick = () => { view.scale /= 1.25; render(); };
+    document.querySelector('#fit').onclick = fitMap;
+    document.querySelector('#showSlam').onclick = () => setView('slam');
+    document.querySelector('#showLive').onclick = () => setView('live');
+    document.querySelector('#showCloud').onclick = () => setView('cloud');
+    let drag = null;
+    canvas.addEventListener('pointerdown', event => { if (!mapImage || viewport.dataset.view !== 'slam') return; canvas.setPointerCapture(event.pointerId); drag = {x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y}; });
+    canvas.addEventListener('pointermove', event => { if (!drag) return; view.x = drag.viewX + event.clientX - drag.x; view.y = drag.viewY + event.clientY - drag.y; render(); });
+    canvas.addEventListener('pointerup', () => { drag = null; });
+    canvas.addEventListener('wheel', event => { if (!mapImage || viewport.dataset.view !== 'slam') return; event.preventDefault(); const factor = event.deltaY < 0 ? 1.12 : 0.89; const rect = canvas.getBoundingClientRect(), px = (event.clientX - rect.left) * (canvas.width / rect.width), py = (event.clientY - rect.top) * (canvas.height / rect.height); view.x = px - (px - view.x) * factor; view.y = py - (py - view.y) * factor; view.scale *= factor; render(); }, {passive: false});
+    cloudCanvas.addEventListener('pointerdown', event => { cloudCanvas.setPointerCapture(event.pointerId); cloudDrag = {x: event.clientX, y: event.clientY, yaw: cloudYaw, pitch: cloudPitch}; });
+    cloudCanvas.addEventListener('pointermove', event => { if (!cloudDrag) return; cloudYaw = cloudDrag.yaw + (event.clientX - cloudDrag.x) * .01; cloudPitch = Math.max(-1.35, Math.min(1.35, cloudDrag.pitch + (event.clientY - cloudDrag.y) * .01)); drawCloud(); });
+    cloudCanvas.addEventListener('pointerup', () => { cloudDrag = null; });
+    cloudCanvas.addEventListener('pointercancel', () => { cloudDrag = null; });
+    cloudCanvas.addEventListener('wheel', event => { event.preventDefault(); cloudZoom = Math.max(.35, Math.min(5, cloudZoom * (event.deltaY < 0 ? 1.12 : .89))); drawCloud(); }, {passive: false});
+    document.querySelector('#refreshRecordings').onclick = refreshRecordings;
+    document.querySelectorAll('[data-recording-filter]').forEach(button => { button.onclick = () => { recordingsFilter = button.dataset.recordingFilter; document.querySelectorAll('[data-recording-filter]').forEach(other => other.classList.toggle('active', other === button)); renderFilteredRecordings(); }; });
+    document.querySelector('#mapFile').onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let cursor = 0;
+      const token = () => {
+        while (cursor < bytes.length && (bytes[cursor] === 10 || bytes[cursor] === 13 || bytes[cursor] === 32 || bytes[cursor] === 9)) cursor++;
+        if (bytes[cursor] === 35) { while (cursor < bytes.length && bytes[cursor++] !== 10) {} return token(); }
+        const start = cursor; while (cursor < bytes.length && ![10,13,32,9].includes(bytes[cursor])) cursor++;
+        return new TextDecoder().decode(bytes.slice(start, cursor));
+      };
+      if (token() !== 'P5') { document.querySelector('#mapState').textContent = 'unsupported PGM'; document.querySelector('#offlineFileStatus').textContent = `Could not load ${file.name}: unsupported PGM format`; return; }
+      const width = Number(token()), height = Number(token()), max = Number(token());
+      while (cursor < bytes.length && [10,13,32,9].includes(bytes[cursor])) cursor++;
+      const image = document.createElement('canvas'); image.width = width; image.height = height; const imageCtx = image.getContext('2d'); const pixels = imageCtx.createImageData(width, height);
+      for (let i = 0; i < width * height; i++) { const c = Math.round(bytes[cursor + i] * 255 / max); pixels.data[i*4] = c; pixels.data[i*4+1] = c; pixels.data[i*4+2] = c; pixels.data[i*4+3] = 255; }
+      imageCtx.putImageData(pixels, 0, 0); mapImage = image; fitMap(); setView('slam');
+      document.querySelector('#mapState').textContent = `offline: ${file.name}`;
+      document.querySelector('#offlineFileStatus').textContent = `Loaded local SLAM map ${file.name} (${width}×${height}).`;
+    };
+    document.querySelector('#plyFile').onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      try { await loadPly(url, file.name); }
+      catch (error) { showRecordingError(`Could not load ${file.name}: ${error.message}`); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    document.querySelector('#cloudFile').onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      try { await loadCloudJson(url, {label: file.name, focus: true}); }
+      catch (error) { showRecordingError(`Could not load ${file.name}: ${error.message}`); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    function configureOfflineMode() {
+      if (!offlineMode) return;
+      document.body.classList.add('offline-mode');
+      status.textContent = 'Offline backup · local files only';
+      const connect = document.querySelector('#connect');
+      connect.disabled = true;
+      connect.textContent = 'Offline backup';
+      ['#startScan', '#stopScan', '#startSweep', '#stopSweep', '#recenterServo', '#connectSettings', '#cameraConnect', '#cameraCapture', '#cameraApply', '#refreshRecordings'].forEach(selector => { const element = document.querySelector(selector); if (element) element.disabled = true; });
+      document.querySelectorAll('[data-recording-filter]').forEach(button => { button.disabled = true; });
+      document.querySelector('#recordings').textContent = 'Pi recordings are unavailable in offline backup mode. Use the local file viewers above.';
+      document.querySelector('#offlineFileStatus').textContent = 'Offline backup active · no Pi, SSH tunnel, or Wi-Fi connection is required.';
+    }
+    new ResizeObserver(resizeCanvas).observe(document.querySelector('#viewport'));
+    window.addEventListener('resize', resizeCanvas);
+    makeTimestampSessionName('scan');
+    updateSweepSpeedLabels();
+    setSweepAngleUi(30);
+    updateOrientationStatus();
+    applyDecorativeMotion();
+    setStorageStatus({storage_root: storageDraft || defaultStorageRoot});
+    setView('slam');
+    resizeCanvas();
+    configureOfflineMode();
+    // Make the common tunnel workflow one click: the page connects on load,
+    // while the button remains available for reconnects after a network change.
+    if (!offlineMode) window.addEventListener('load', () => document.querySelector('#connect').click());
+    setInterval(() => { if (latestScanAt) { const seconds = Math.floor((performance.now() - latestScanAt) / 1000); document.querySelector('#scanAge').textContent = seconds < 2 ? 'just now' : `${seconds}s ago`; } }, 1000);
+  </script>
+</body>
+</html>

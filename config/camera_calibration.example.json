@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "source": "placeholder",
+  "camera_frame": "front_camera_link",
+  "parent_frame": "base_link",
+  "lidar_frame": "laser",
+  "sync_tolerance_ms": 100.0,
+  "intrinsics": {
+    "width": 1280,
+    "height": 720,
+    "fx": 1.0,
+    "fy": 1.0,
+    "cx": 640.0,
+    "cy": 360.0,
+    "distortion": [0.0, 0.0, 0.0, 0.0, 0.0],
+    "model": "plumb_bob"
+  },
+  "parent_to_camera": {
+    "translation_m": [0.0, 0.0, 0.0],
+    "rotation_xyzw": [0.0, 0.0, 0.0, 1.0]
+  },
+  "checkerboard": {
+    "columns": 9,
+    "rows": 6,
+    "square_size_m": 0.025
+  }
+}

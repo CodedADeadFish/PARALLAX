@@ -1,0 +1,51 @@
+# Per-sensor frame and calibration placeholders.
+# Do not treat the zero offsets below as measured values. Update them only
+# after the mounting orientation and a stationary calibration capture have
+# been recorded.
+
+carriage:
+  frame_id: carriage_imu_link
+  bus: Wire
+  sda_pin: 18
+  scl_pin: 19
+  address: 0x68
+  mount_rotation_rpy_deg: [0.0, 0.0, 0.0]
+  gyro_bias_dps: [0.0, 0.0, 0.0]
+  accel_bias_g: [0.0, 0.0, 0.0]
+
+base:
+  frame_id: base_imu_link
+  bus: Wire1
+  sda_pin: 17
+  scl_pin: 16
+  address: 0x68
+  mount_rotation_rpy_deg: [0.0, 0.0, 0.0]
+  gyro_bias_dps: [0.0, 0.0, 0.0]
+  accel_bias_g: [0.0, 0.0, 0.0]
+
+# Optional BNO085 carriage sensor. These SPI pins are placeholders until the
+# received breakout's labels and final mount orientation are verified.
+bno085_carriage:
+  frame_id: carriage_bno085_link
+  interface: SPI
+  cs_pin: 10
+  int_pin: 2
+  reset_pin: 6
+  report: game_rotation_vector
+  mount_rotation_rpy_deg: [0.0, 0.0, 0.0]
+  gyro_bias_dps: [0.0, 0.0, 0.0]
+  accel_bias_mps2: [0.0, 0.0, 0.0]
+
+# Optional fixed camera; measure the translation and rotation after mounting.
+camera:
+  frame_id: front_camera_link
+  parent_frame: base_link
+  mount_translation_m: [0.0, 0.0, 0.0]
+  mount_rotation_rpy_deg: [0.0, 0.0, 0.0]
+
+# Future fusion settings. Keep these explicit so the relative orientation
+# estimate can be compared with a rotary encoder when one is added.
+fusion:
+  method: complementary
+  use_base_reference: true
+  use_encoder_when_available: true

@@ -1,0 +1,31 @@
+/* PARALLAX motion add-on. Decorative only; no sensor-state coupling. */
+.parallax-motion { --px-pulse-duration: 2.8s; --px-radar-duration: 12s; --px-sweep-duration: 4.4s; --px-motion-count: 1; }
+.parallax-motion[data-motion="loop"] { --px-motion-count: infinite; }
+.parallax-motion .px-radar { transform-origin: 128px 108px; }
+.parallax-motion .px-halo, .parallax-motion .px-sweep, .parallax-motion .px-emblem-glow, .parallax-motion .px-emblem-sweep, .parallax-motion .px-route, .parallax-motion .px-reveal { opacity: 0; }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-halo, .parallax-motion[data-motion="hover"]:hover .px-halo, .parallax-motion[data-motion="hover"]:focus-visible .px-halo { animation: px-pulse var(--px-pulse-duration) ease-in-out var(--px-motion-count); }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-radar { animation: px-radar var(--px-radar-duration) linear var(--px-motion-count); }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-sweep { transform-origin: 128px 108px; animation: px-sweep var(--px-sweep-duration) ease-in-out var(--px-motion-count); }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-emblem-glow { animation: px-pulse var(--px-pulse-duration) ease-in-out var(--px-motion-count); }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-emblem-sweep { transform-origin: 626px 362px; animation: px-emblem-sweep var(--px-sweep-duration) ease-in-out var(--px-motion-count); }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-route { stroke-dasharray: 25 600; animation: px-route 5s ease-in-out var(--px-motion-count); }
+.parallax-motion:is([data-motion="once"],[data-motion="loop"]) .px-reveal { animation: px-reveal 3.6s ease-out var(--px-motion-count); }
+.parallax-motion[data-paused="true"] *, .parallax-motion[data-paused="true"] { animation-play-state: paused !important; }
+.parallax-emblem { position: relative; display: block; width: 100%; max-width: 540px; aspect-ratio: 1; isolation: isolate; }
+.parallax-emblem img, .parallax-emblem svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.parallax-emblem svg { pointer-events: none; }
+.parallax-header-mark { width: 38px; height: 38px; display: inline-block; vertical-align: middle; }
+.parallax-panel-enter { animation: px-enter 180ms ease-out both; }
+@keyframes px-pulse { 0%,100% { opacity: 0; } 50% { opacity: .86; } }
+@keyframes px-radar { to { transform: rotate(360deg); } }
+@keyframes px-sweep { 0% { opacity: 0; transform: rotate(-23deg); } 18%,75% { opacity: .85; } 100% { opacity: 0; transform: rotate(23deg); } }
+@keyframes px-emblem-sweep { 0% { opacity: 0; transform: rotate(-31deg); } 18%,75% { opacity: .7; } 100% { opacity: 0; transform: rotate(31deg); } }
+@keyframes px-route { 0% { opacity: 0; stroke-dashoffset: 0; } 15%,78% { opacity: .9; } 100% { opacity: 0; stroke-dashoffset: -600; } }
+@keyframes px-reveal { 0%,100% { opacity: 0; } 45% { opacity: .7; } }
+@keyframes px-enter { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .parallax-motion, .parallax-motion *, .parallax-panel-enter { animation: none !important; transition: none !important; }
+}
+
+.parallax-hover-target:is(:hover,:focus-visible) .parallax-motion[data-motion="hover"] .px-halo { animation: px-pulse var(--px-pulse-duration) ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) { .parallax-hover-target .px-halo { animation: none !important; } }

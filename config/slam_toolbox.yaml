@@ -1,0 +1,18 @@
+slam_toolbox:
+  ros__parameters:
+    mode: mapping
+    map_frame: map
+    odom_frame: odom
+    base_frame: laser
+    scan_topic: /scan
+    # The A1's approximately 1-degree angular resolution makes 5 cm a
+    # realistic indoor grid size; finer grids would mostly invent detail.
+    resolution: 0.05
+    transform_publish_period: 0.02
+    # Update the live map twice per second without overwhelming the Pi.
+    map_update_interval: 0.5
+    minimum_time_interval: 0.05
+    use_scan_matching: true
+    use_scan_barycenter: true
+    throttle_scans: 1
+    enable_interactive_mode: false

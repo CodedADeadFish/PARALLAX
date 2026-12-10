@@ -1,0 +1,31 @@
+services:
+  ros2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rplidar-3d-slam:jazzy
+    network_mode: host
+    restart: "no"
+    environment:
+      SERVO_COMMANDS: "${SERVO_COMMANDS:-0}"
+      CAMERA_ENABLED: "${CAMERA_ENABLED:-0}"
+      ARTIFACT_ADDRESS: "${ARTIFACT_ADDRESS:-127.0.0.1}"
+      ARTIFACT_ALLOWED_ORIGINS: "${ARTIFACT_ALLOWED_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}"
+      CAMERA_RATE_HZ: "${CAMERA_RATE_HZ:-10}"
+      PARALLAX_CAMERA_CAPTURE_DIR: "${PARALLAX_CAMERA_CAPTURE_DIR:-/workspace/recordings/camera}"
+      CAMERA_ROS_ENABLED: "${CAMERA_ROS_ENABLED:-0}"
+      LOCALIZATION_ENABLED: "${LOCALIZATION_ENABLED:-0}"
+      PARALLAX_STORAGE_ROOTS: "${PARALLAX_STORAGE_ROOTS:-/workspace,/workspace/recordings}"
+      PARALLAX_ALLOWED_ROOTS: "${PARALLAX_ALLOWED_ROOTS:-/workspace,/workspace/recordings}"
+    working_dir: /workspace
+    volumes:
+      - ../ros2_ws:/workspace/ros2_ws
+      - ../bags:/workspace/bags
+      - ../logs:/workspace/logs
+      - ../maps:/workspace/maps
+      - ../recordings:/workspace/recordings
+      - ../config:/workspace/config:ro
+    devices:
+      - "${LIDAR_HOST_DEVICE:-/dev/lidar}:/dev/lidar"
+      - "${TEENSY_HOST_DEVICE:-/dev/teensy}:/dev/teensy"
+    command: ["bash"]

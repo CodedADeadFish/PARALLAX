@@ -1,0 +1,7 @@
+services:
+  ros2:
+    # Compose v2.24+ replaces the base device sequence with the LiDAR-only
+    # mapping when the Teensy USB serial device is absent. The bridge keeps
+    # retrying /dev/teensy and reports an explicit unavailable state.
+    devices: !override
+      - "${LIDAR_HOST_DEVICE:-/dev/lidar}:/dev/lidar"

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RPLIDAR WebSocket Test</title>
+<label>WebSocket URL <input id="url" value="ws://127.0.0.1:19090"></label>
+<button id="go">Test connection</button>
+<pre id="out">Not tested.</pre>
+<script>
+const out = document.querySelector('#out');
+document.querySelector('#go').onclick = () => {
+  out.textContent = `WebSocket API: ${typeof WebSocket}\nConnecting…`;
+  if (typeof WebSocket === 'undefined') return;
+  const socket = new WebSocket(document.querySelector('#url').value);
+  socket.onopen = () => { out.textContent += '\nOPEN'; socket.send(JSON.stringify({op:'subscribe', topic:'/project/status', type:'std_msgs/String'})); };
+  socket.onmessage = event => { out.textContent += `\nMESSAGE ${event.data}`; };
+  socket.onerror = event => { out.textContent += `\nERROR ${event.type}`; };
+  socket.onclose = event => { out.textContent += `\nCLOSE code=${event.code} reason=${event.reason || '(none)'}`; };
+};
+</script>
